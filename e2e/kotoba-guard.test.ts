@@ -142,24 +142,49 @@ describe('getBankSsw — siswa ASJ saja', () => {
     expect(r.bidang).toBeUndefined();
   });
 
-  it('kandidat siswa: 16 bidang terkirim, tiap bidang berisi kata', async () => {
+  it('kandidat siswa: manifest 16 bidang terkirim, TANPA kata', async () => {
     const r = (await SSW_ACTIONS.getBankSsw([SISWA], 'tok-siswa')) as Record<string, unknown>;
     expect(r.success).toBe(true);
     expect(r.isVip).toBe(true);
     const bidang = r.bidang as Array<Record<string, unknown>>;
     expect(bidang.length).toBe(16);
-    /* Bukan sekadar "ada 16 entri": tiap bidang harus benar-benar berisi, kalau
-       tidak gerbangnya lulus hanya karena mengirim kerangka kosong. */
+    /* Manifest sengaja TIDAK membawa kata: 3.005 kata = 341 KB, sedangkan satu
+       kunjungan hanya butuh satu bidang. Yang diperiksa di sini justru
+       ketiadaan `kata` — kalau ia muncul lagi, berarti pemisahan tahap dua
+       diam-diam dibatalkan dan payload kembali penuh. */
     for (const b of bidang) {
-      const kata = b.kata as Array<Record<string, unknown>>;
-      expect(Array.isArray(kata)).toBe(true);
-      expect(kata.length).toBeGreaterThan(14);
+      expect(b.kata).toBeUndefined();
       expect(typeof b.id).toBe('string');
       expect(typeof b.namaJp).toBe('string');
-      for (const f of ['b', 'cat', 'pos', 'k', 'h', 'r', 'id']) expect(kata[0]).toHaveProperty(f);
+      expect(typeof b.jumlah).toBe('number');
+      expect(b.jumlah as number).toBeGreaterThan(14);
     }
     expect(typeof r.jumlah).toBe('number');
-    expect(r.jumlah).toBe(bidang.reduce((n, b) => n + (b.kata as unknown[]).length, 0));
+    expect(r.jumlah).toBe(bidang.reduce((n, b) => n + (b.jumlah as number), 0));
+  });
+
+  it('kandidat siswa: satu bidang lengkap dengan katanya', async () => {
+    const r = (await SSW_ACTIONS.getBankSsw([SISWA, 'kensetsu'], 'tok-siswa')) as Record<
+      string,
+      unknown
+    >;
+    expect(r.success).toBe(true);
+    const bidang = r.bidang as Array<Record<string, unknown>>;
+    expect(bidang).toHaveLength(1);
+    expect(bidang[0].id).toBe('kensetsu');
+    const kata = bidang[0].kata as Array<Record<string, unknown>>;
+    expect(kata.length).toBeGreaterThan(14);
+    for (const f of ['b', 'cat', 'pos', 'k', 'h', 'r', 'id']) expect(kata[0]).toHaveProperty(f);
+    expect(r.jumlah).toBe(kata.length);
+  });
+
+  it('id bidang di luar daftar ditolak, bukan dibaca sebagai path', async () => {
+    const r = (await SSW_ACTIONS.getBankSsw([SISWA, '../ssw'], 'tok-siswa')) as Record<
+      string,
+      unknown
+    >;
+    expect(r.success).toBe(false);
+    expect(String(r.error)).toBe('BIDANG_TIDAK_DIKENAL');
   });
 
   it('kandidat tidak bisa membuka WA orang lain, walau dia sendiri siswa', async () => {

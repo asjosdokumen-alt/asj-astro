@@ -37,6 +37,8 @@ import { describe, it, expect } from 'vitest';
 import { BANK_KOTOBA, BAB_KOTOBA, JUMLAH_KOTOBA } from '../netlify/functions/_lib/kotoba/bank';
 import { BIDANG_SSW, JUMLAH_SSW } from '../netlify/functions/_lib/kotoba/ssw';
 import { N5_KATA, JUMLAH_N5 } from '../netlify/functions/_lib/kotoba/n5';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * Konverter kana → romaji, ditulis mengikuti konvensi bank ini:
@@ -392,5 +394,42 @@ describe('bank N5 tambahan', () => {
   it('jenis kata hanya dari empat nilai yang dikenal klien', () => {
     const asing = N5_KATA.filter((v) => !['verb', 'adj', 'noun', 'other'].includes(v.pos));
     expect(asing.map((v) => v.k)).toEqual([]);
+  });
+});
+
+/**
+ * JSON build-time harus SAMA dengan bank TS.
+ *
+ * Sejak 2026-11-21 bank SSW tidak lagi dibundel ke fungsi: `getBankSsw` membaca
+ * `_lib/kotoba/ssw-data/*.json` yang dihasilkan `deliverables/bank-ssw-json.mjs`
+ * dari `ssw.ts`. Dua salinan selalu punya risiko diam-diam berbeda — tes ini
+ * yang menutupnya: menambah kata tanpa menjalankan generator akan MERAH di sini,
+ * bukan baru ketahuan saat siswa membuka bidang yang katanya tidak ada.
+ */
+describe('bank SSW · JSON build-time', () => {
+  const dir = join(process.cwd(), 'netlify/functions/_lib/kotoba/ssw-data');
+
+  it('manifest cocok dengan bank TS', () => {
+    const man = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as {
+      jumlah: number;
+      bidang: Array<{ id: string; jumlah: number; kata?: unknown }>;
+    };
+    expect(man.jumlah).toBe(JUMLAH_SSW);
+    expect(man.bidang).toHaveLength(BIDANG_SSW.length);
+    expect(man.bidang.map((b) => b.id)).toEqual(BIDANG_SSW.map((b) => b.id));
+    for (const b of BIDANG_SSW) {
+      const m = man.bidang.find((x) => x.id === b.id);
+      expect(m?.jumlah).toBe(b.kata.length);
+      /* Manifest TIDAK boleh membawa kata — kalau iya, pemisahan dua tahap
+         diam-diam batal dan satu kunjungan kembali mengunduh 341 KB. */
+      expect(m?.kata).toBeUndefined();
+    }
+  });
+
+  it('tiap bidang JSON identik dengan bank TS', () => {
+    for (const b of BIDANG_SSW) {
+      const json = JSON.parse(readFileSync(join(dir, `${b.id}.json`), 'utf8'));
+      expect(json).toEqual(JSON.parse(JSON.stringify(b)));
+    }
   });
 });

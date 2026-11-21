@@ -87,7 +87,16 @@ interface BidangSsw {
   nama: string;
   namaJp: string;
   ringkas: string;
-  kata: Kotoba[];
+  /**
+   * Kosong pada manifest.
+   *
+   * Sejak 2026-11-21 bank SSW dikirim DUA TAHAP: manifest 16 bidang (tanpa
+   * kata) lalu satu bidang lengkap saat dipilih. Alasannya ukuran — 3.005 kata
+   * = 341 KB mentah, dan satu kunjungan hanya butuh satu bidang (5–96 KB).
+   * Karena itu `kata` opsional di sini, dan kata bidang aktif disimpan di
+   * `kataPerBidang`.
+   */
+  kata?: Kotoba[];
 }
 
 /**
@@ -493,6 +502,14 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
    */
   const [bidangList, setBidangList] = useState<BidangSsw[]>([]);
   const [bidangId, setBidangId] = useState('');
+  /**
+   * Kata per bidang, di-cache selama sesi.
+   *
+   * Satu bidang diunduh saat pertama kali dibuka (5–96 KB), bukan 341 KB untuk
+   * keenam belas bidang sekaligus. Cache ini yang membuat berpindah-pindah
+   * bidang tidak memicu permintaan ulang.
+   */
+  const [kataPerBidang, setKataPerBidang] = useState<Record<string, Kotoba[]>>({});
   const [catFilter, setCatFilter] = useState('all');
   const [sswMemuat, setSswMemuat] = useState(false);
   const [sswGalat, setSswGalat] = useState('');
@@ -694,6 +711,7 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
     setBank([]);
     setDaftarBab([]);
     setBidangList([]);
+    setKataPerBidang({});
     setBidangId('');
     setVip(null);
     setGalat('');
@@ -754,6 +772,59 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
   };
   sswRef.current = muatSsw;
 
+  /**
+   * Muat KATA satu bidang (tahap kedua).
+   *
+   * Manifest di atas hanya membawa 16 judul bidang; katanya diunduh saat bidang
+   * itu dibuka. Dipisah dari `muatSsw` supaya berpindah bidang tidak mengulang
+   * permintaan manifest, dan supaya satu kunjungan tidak mengunduh 341 KB.
+   */
+  const muatBidang = async (nomor: string, id: string) => {
+    if (!nomor || !id || sswMemuat) return;
+    setSswMemuat(true);
+    setSswGalat('');
+    try {
+      const d = await apiClient<SswRes>('getBankSsw', [nomor, id], {
+        onSessionInvalid: 'throw',
+        silent: true,
+      });
+      if (d.sessionInvalid) {
+        if (adminMode) {
+          setSswGalat(t('kotoba.galat_sesi_admin'));
+          return;
+        }
+        setLoginGate(true);
+        setGateMsg(t('kotoba.galat_sesi'));
+        return;
+      }
+      if (d.success === false && d.isVip === false) {
+        setVip(false);
+        return;
+      }
+      const satu = Array.isArray(d.bidang) ? d.bidang[0] : undefined;
+      if (satu?.kata?.length) {
+        const kata = satu.kata;
+        setKataPerBidang((p) => ({ ...p, [id]: kata }));
+      } else {
+        setSswGalat(t('kotoba.ssw_kosong'));
+      }
+    } catch (e) {
+      const err = e as ApiError;
+      setSswGalat(err?.message || t('kotoba.galat_muat'));
+    } finally {
+      setSswMemuat(false);
+    }
+  };
+  const muatBidangRef = useRef<(nomor: string, id: string) => void>(() => {});
+  muatBidangRef.current = muatBidang;
+
+  useEffect(() => {
+    if (sumber !== 'ssw' || loginGate || !wa || !bidangId) return;
+    if (kataPerBidang[bidangId]) return;
+    muatBidangRef.current(wa, bidangId);
+  }, [sumber, wa, loginGate, bidangId, kataPerBidang]);
+
+  /* Manifest bidang: sekali per kandidat, hanya saat tab SSW dibuka. */
   useEffect(() => {
     if (sumber !== 'ssw') return;
     if (loginGate || !wa) return;
@@ -812,7 +883,9 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
    * tiba; itu bukan keadaan kosong yang perlu dimarahi, cukup ditunggu.
    */
   const bidangAktif = bidangList.find((b) => b.id === bidangId);
-  const kataBidang = bidangAktif?.kata ?? [];
+  /* Kata bidang aktif dari cache tahap-kedua; `bidangAktif.kata` tidak ada
+     lagi di manifest (lihat `BidangSsw`). */
+  const kataBidang = kataPerBidang[bidangId] ?? [];
 
   /**
    * Satu `pool`, dua sumber. Filter bab hanya berlaku untuk bank buku: kata
