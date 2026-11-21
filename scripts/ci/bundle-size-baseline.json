@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-11-21T02:20:43.421Z",
-  "totalKb": 3924.8,
+  "updatedAt": "2026-11-21T07:01:28.518Z",
+  "totalKb": 4036.7,
   "count": 22,
   "entries": {
     "ai-chat.js": 240.1,
     "auth.js": 157,
-    "bridge-links.js": 1205.6,
+    "bridge-links.js": 1261.6,
     "candidates.js": 97,
     "config.js": 60,
     "diagnostics.js": 63.5,
@@ -16,7 +16,7 @@
     "job-docs.js": 464.7,
     "jobs.js": 83.3,
     "kontak.js": 64.2,
-    "kotoba.js": 515.8,
+    "kotoba.js": 571.7,
     "mail.js": 114.1,
     "master-data.js": 137.5,
     "notify.js": 70.9,

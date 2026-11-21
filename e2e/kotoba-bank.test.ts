@@ -242,7 +242,7 @@ describe('bank kosakata buku — Minna no Nihongo Bab 1–50', () => {
 });
 
 describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
-  it('berisi 16 bidang, id unik, dan 2 024 kata', () => {
+  it('berisi 16 bidang, id unik, dan 2 544 kata', () => {
     expect(BIDANG_SSW.length).toBe(16);
     expect(new Set(BIDANG_SSW.map((b) => b.id)).size).toBe(16);
     /* Angka eksplisit, sama alasannya dengan bank buku: perluasan harus bisa
@@ -251,8 +251,16 @@ describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
        dan +165 `kuriiningu` (5 PDF, dua format) dari materi LPK ASJ.
        Bacaan dan artinya dari materi itu sendiri; 51 entri yang urainya rusak
        dibuang. Bidang lain belum disentuh — angkanya akan naik lagi kalau
-       materi bidang lain diekstrak dengan cara yang sama. */
-    expect(JUMLAH_SSW).toBe(2024);
+       materi bidang lain diekstrak dengan cara yang sama.
+       2 024 -> 2 544 (2026-11-21): +520 dari 14 bidang yang masih ~65 kata
+       (kensetsu 71 -> 136, kaigo 71 -> 130, seizou 65 -> 120, gaishoku 63 ->
+       113, shukuhaku 63 -> 111, seibi 67 -> 111, unsou 66 -> 101, nougyou
+       68 -> 100, tetsudou 63 -> 94, koukuu 63 -> 90, gyogyou 67 -> 88,
+       ringyou 65 -> 88, zousen 67 -> 82, mokuzai 66 -> 81). Ditulis lewat
+       `deliverables/tambah-ssw.py`, yang menurunkan romaji dari kana memakai
+       konverter yang SAMA dengan tes ini dan menolak kunci ganda; 83 usulan
+       dibuang karena sudah ada. */
+    expect(JUMLAH_SSW).toBe(2544);
     const jumlah = BIDANG_SSW.reduce((n, b) => n + b.kata.length, 0);
     expect(jumlah).toBe(JUMLAH_SSW);
   });
