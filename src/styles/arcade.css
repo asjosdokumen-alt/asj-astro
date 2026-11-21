@@ -840,8 +840,11 @@
      3. Layar yang paling sering dilihat (kartu soal + empat pilihan) ditulis
         ulang memakai kosakata arena yang sebenarnya.
 
-   Kamus SENGAJA di luar `.arc`: ia lembar hafalan yang dicetak, dan tabel
-   hitam-putih di atas kertas putih bukan "modern", itu cuma salah cetak. */
+   Kamus IKUT di dalam `.arc` (dipindah 2026-11-21): dulu ia di luar arena
+   dengan alasan cetak, tetapi akibatnya mengetuk tab Kamus tidak mengubah apa
+   pun yang terlihat — daftarnya berada di bawah lipatan, di luar kartu. Cetak
+   tetap benar karena `[data-cetak]` (layout.css §5b) mencopot latar dan posisi
+   seluruh leluhurnya di `@media print`. */
 
 .arc .text-fg {
   color: var(--arc-fg);

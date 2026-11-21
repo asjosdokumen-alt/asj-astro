@@ -1499,8 +1499,15 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
         </div>
       )}
 
-      {/* Seluruh area permainan ada di dalam arena gelap. Kamus sengaja DI LUAR
-          (lihat komentar di `arcade.css`): ia lembar hafalan yang dicetak. */}
+      {/* Seluruh area permainan ada di dalam arena gelap.
+          KAMUS juga di sini, TEPAT DI ATAS papan skor — dulu ia dirender SESUDAH
+          `</div>` arena dengan alasan "lembar hafalan untuk dicetak". Akibatnya
+          mengetuk tab Kamus tidak mengubah apa pun yang terlihat: arena tetap
+          menampilkan filter + papan skor, dan daftar 71 kata berada di bawah
+          lipatan, di luar kartu. Pemilik 2026-11-21: "kok gak keluar kamusnya?"
+          Cetak tidak dirugikan: `[data-cetak]` (layout.css §5b) mencopot latar
+          dan posisi SELURUH leluhurnya saat `@media print`, jadi lembar tetap
+          hitam-putih di atas kertas putih. */}
       <div class="arc">
       {/* ── Misi harian ──
           Streak menjawab "sudah berapa hari"; misi ini menjawab "hari ini sudah
@@ -1748,6 +1755,106 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
         </div>
       )}
 
+      {/* ── KAMUS ── */}
+      {pool.length > 0 && mode === 'kamus' && (
+        <section class="rounded-card border border-line bg-surface p-4">
+          <div class="flex flex-col sm:flex-row gap-2 mb-3 cetak-sembunyi">
+            <input
+              type="search"
+              value={cari}
+              onInput={(e) => setCari((e.target as HTMLInputElement).value)}
+              placeholder={t('kotoba.cari_placeholder')}
+              aria-label={t('kotoba.cari_label')}
+              class="flex-1 min-h-11 rounded-control bg-surface-sunken border border-line px-3 text-sm text-fg"
+            />
+            <button
+              type="button"
+              onClick={cetakKamus}
+              class="min-h-11 px-4 rounded-control border border-line bg-surface-raised text-fg text-[13px] font-bold"
+            >
+              {t('kotoba.cetak')}
+            </button>
+          </div>
+
+          {/* Lembar cetak: `data-cetak` adalah mekanisme repo ini (layout.css §5b)
+              — saat mencetak, hanya bagian ini yang tersisa dan teksnya dipaksa
+              hitam di atas kertas putih. `cetak-sembunyi` menyembunyikan
+              kontrol yang tidak berguna di kertas. */}
+          <div data-cetak class="rounded-control">
+            <div class="hidden print:block mb-2">
+              <p class="text-sm font-bold text-fg">
+                {sumber === 'ssw' ? t('kotoba.judul_cetak_ssw') : t('kotoba.judul_cetak')}
+              </p>
+              <p class="text-[11px] text-fg-muted">
+                {sumber === 'ssw'
+                  ? `${bidangAktif?.nama ?? ''} (${bidangAktif?.namaJp ?? ''})${
+                      catFilter === 'all' ? '' : ` · ${labelKategori[catFilter as Kategori]}`
+                    }`
+                  : `${t('kotoba.bab')} ${labelRentangBab()}`}{' '}
+                · {hasilCari.length} {t('kotoba.kata_tersedia')}
+              </p>
+            </div>
+            {/* Tombol ini DI ATAS daftar, bukan di bawahnya: daftarnya sendiri
+                bisa digulir (`max-h-96`), jadi tombol di bawah akan tersembunyi
+                di balik gulungan dan siswa menyangka 120 baris itu seluruh isi
+                kamus. Angka "120 / 864" menyatakan sebaliknya. */}
+            {!kueri && !tampilSemua && hasilCari.length > BATAS_KAMUS && (
+              <div class="cetak-sembunyi mb-2 flex items-center justify-between gap-2">
+                <p class="text-[11px] text-fg-muted">
+                  {tampilKamus.length} / {hasilCari.length}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTampilSemua(true)}
+                  class="min-h-11 px-3 rounded-control border border-line bg-surface-raised text-fg text-[12px] font-bold"
+                >
+                  {t('kotoba.tampil_semua')}
+                </button>
+              </div>
+            )}
+            <ul class="kotoba-lembar max-h-96 u-scroll-area custom-scrollbar divide-y divide-line">
+              {tampilKamus.map((v) => {
+                const c = progres.kata[kunciKata(v)];
+                const kuasai = !!c && c.benar >= 3 && c.salah === 0;
+                const lemah = !!c && c.salah > 0;
+                return (
+                  <li key={kunciKata(v)} class="flex items-start justify-between gap-3 px-3 py-2">
+                    <span class="min-w-0">
+                      <span class="block text-[15px] font-bold text-fg break-words">{v.k}</span>
+                      <span class="block text-[11px] text-fg-muted">
+                        {v.h} ({v.r}) ·{' '}
+                        {sumber === 'ssw'
+                          ? /* Kategori, bukan jenis kata: di mode bidang,
+                               "Kata benda" tidak memberi tahu apa pun —
+                               "Alat & bahan" yang menunjukkan bagian mana
+                               yang sedang dilatih. */
+                            (v.cat ? labelKategori[v.cat] : labelPos[v.pos])
+                          : `${t('kotoba.bab')} ${v.b} · ${labelPos[v.pos]}`}
+                      </span>
+                    </span>
+                    <span class="flex items-center gap-2 shrink-0">
+                      {kuasai && <span class="text-accent-emerald text-[11px] font-bold">✓</span>}
+                      {lemah && !kuasai && <span class="text-accent-amber text-[11px] font-bold">!</span>}
+                      <span class="text-[13px] text-accent-sky text-right max-w-[10rem]">{v.id}</span>
+                      <button
+                        type="button"
+                        onClick={() => ucapkan(v.h)}
+                        aria-label={t('kotoba.dengarkan')}
+                        class="cetak-sembunyi min-h-11 min-w-11 inline-flex items-center justify-center rounded-pill text-fg-muted hover:text-fg"
+                      >
+                        🔊
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {!hasilCari.length && (
+              <p class="text-center text-sm text-fg-muted py-6">{t('kotoba.kosong')}</p>
+            )}
+          </div>
+        </section>
+      )}
       {/* ── PAPAN SKOR IN-GAME ── */}
       <div class="mb-3 rounded-card border border-line bg-surface p-3 text-[12px] cetak-sembunyi">
         <div class="flex items-center justify-between">
@@ -2139,106 +2246,6 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
       )}
       </div>
 
-      {/* ── KAMUS ── */}
-      {pool.length > 0 && mode === 'kamus' && (
-        <section class="rounded-card border border-line bg-surface p-4">
-          <div class="flex flex-col sm:flex-row gap-2 mb-3 cetak-sembunyi">
-            <input
-              type="search"
-              value={cari}
-              onInput={(e) => setCari((e.target as HTMLInputElement).value)}
-              placeholder={t('kotoba.cari_placeholder')}
-              aria-label={t('kotoba.cari_label')}
-              class="flex-1 min-h-11 rounded-control bg-surface-sunken border border-line px-3 text-sm text-fg"
-            />
-            <button
-              type="button"
-              onClick={cetakKamus}
-              class="min-h-11 px-4 rounded-control border border-line bg-surface-raised text-fg text-[13px] font-bold"
-            >
-              {t('kotoba.cetak')}
-            </button>
-          </div>
-
-          {/* Lembar cetak: `data-cetak` adalah mekanisme repo ini (layout.css §5b)
-              — saat mencetak, hanya bagian ini yang tersisa dan teksnya dipaksa
-              hitam di atas kertas putih. `cetak-sembunyi` menyembunyikan
-              kontrol yang tidak berguna di kertas. */}
-          <div data-cetak class="rounded-control">
-            <div class="hidden print:block mb-2">
-              <p class="text-sm font-bold text-fg">
-                {sumber === 'ssw' ? t('kotoba.judul_cetak_ssw') : t('kotoba.judul_cetak')}
-              </p>
-              <p class="text-[11px] text-fg-muted">
-                {sumber === 'ssw'
-                  ? `${bidangAktif?.nama ?? ''} (${bidangAktif?.namaJp ?? ''})${
-                      catFilter === 'all' ? '' : ` · ${labelKategori[catFilter as Kategori]}`
-                    }`
-                  : `${t('kotoba.bab')} ${labelRentangBab()}`}{' '}
-                · {hasilCari.length} {t('kotoba.kata_tersedia')}
-              </p>
-            </div>
-            {/* Tombol ini DI ATAS daftar, bukan di bawahnya: daftarnya sendiri
-                bisa digulir (`max-h-96`), jadi tombol di bawah akan tersembunyi
-                di balik gulungan dan siswa menyangka 120 baris itu seluruh isi
-                kamus. Angka "120 / 864" menyatakan sebaliknya. */}
-            {!kueri && !tampilSemua && hasilCari.length > BATAS_KAMUS && (
-              <div class="cetak-sembunyi mb-2 flex items-center justify-between gap-2">
-                <p class="text-[11px] text-fg-muted">
-                  {tampilKamus.length} / {hasilCari.length}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setTampilSemua(true)}
-                  class="min-h-11 px-3 rounded-control border border-line bg-surface-raised text-fg text-[12px] font-bold"
-                >
-                  {t('kotoba.tampil_semua')}
-                </button>
-              </div>
-            )}
-            <ul class="kotoba-lembar max-h-96 u-scroll-area custom-scrollbar divide-y divide-line">
-              {tampilKamus.map((v) => {
-                const c = progres.kata[kunciKata(v)];
-                const kuasai = !!c && c.benar >= 3 && c.salah === 0;
-                const lemah = !!c && c.salah > 0;
-                return (
-                  <li key={kunciKata(v)} class="flex items-start justify-between gap-3 px-3 py-2">
-                    <span class="min-w-0">
-                      <span class="block text-[15px] font-bold text-fg break-words">{v.k}</span>
-                      <span class="block text-[11px] text-fg-muted">
-                        {v.h} ({v.r}) ·{' '}
-                        {sumber === 'ssw'
-                          ? /* Kategori, bukan jenis kata: di mode bidang,
-                               "Kata benda" tidak memberi tahu apa pun —
-                               "Alat & bahan" yang menunjukkan bagian mana
-                               yang sedang dilatih. */
-                            (v.cat ? labelKategori[v.cat] : labelPos[v.pos])
-                          : `${t('kotoba.bab')} ${v.b} · ${labelPos[v.pos]}`}
-                      </span>
-                    </span>
-                    <span class="flex items-center gap-2 shrink-0">
-                      {kuasai && <span class="text-accent-emerald text-[11px] font-bold">✓</span>}
-                      {lemah && !kuasai && <span class="text-accent-amber text-[11px] font-bold">!</span>}
-                      <span class="text-[13px] text-accent-sky text-right max-w-[10rem]">{v.id}</span>
-                      <button
-                        type="button"
-                        onClick={() => ucapkan(v.h)}
-                        aria-label={t('kotoba.dengarkan')}
-                        class="cetak-sembunyi min-h-11 min-w-11 inline-flex items-center justify-center rounded-pill text-fg-muted hover:text-fg"
-                      >
-                        🔊
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {!hasilCari.length && (
-              <p class="text-center text-sm text-fg-muted py-6">{t('kotoba.kosong')}</p>
-            )}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
