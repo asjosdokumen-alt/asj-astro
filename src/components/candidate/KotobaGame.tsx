@@ -520,6 +520,27 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
   const [sswMemuat, setSswMemuat] = useState(false);
   const [sswGalat, setSswGalat] = useState('');
 
+  /**
+   * Penjaga pemuat SSW — DUA lapis, bukan satu sakelar `sswMemuat`.
+   *
+   * `bidangTerbangRef` mencatat permintaan kata PER ID. Sakelar bersama dulu
+   * membuat permintaan bidang A yang sedang terbang menolak bidang B saat
+   * siswa berpindah cepat; kalau A lalu gagal, `kataPerBidang` tidak berubah
+   * sehingga efek tidak jalan lagi dan B tidak pernah dimuat.
+   * `sswTerbangRef` menghitung semua permintaan (manifest + bidang) supaya
+   * sakelar UI tetap true selama ada satu pun yang masih terbang.
+   */
+  const bidangTerbangRef = useRef<Set<string>>(new Set());
+  const sswTerbangRef = useRef(0);
+  const mulaiSsw = () => {
+    sswTerbangRef.current += 1;
+    setSswMemuat(true);
+  };
+  const selesaiSsw = () => {
+    sswTerbangRef.current = Math.max(0, sswTerbangRef.current - 1);
+    if (sswTerbangRef.current === 0) setSswMemuat(false);
+  };
+
   /* ── Panel admin: pilih kandidat yang dilihat ─────────────────────────────
      Halaman `/kotoba` PUBLIK dan kandidat membawa WA-nya dari sesi (`auth.wa`).
      Admin tidak punya WA, jadi `wa` kosong ⇒ efek pemuat berhenti di
@@ -741,8 +762,8 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
 
   /* ── muat bank bidang kerja (SSW) ──────────────────────────────────────── */
   const muatSsw = async (nomor: string) => {
-    if (!nomor || sswMemuat) return;
-    setSswMemuat(true);
+    if (!nomor || sswTerbangRef.current > 0) return;
+    mulaiSsw();
     setSswGalat('');
     try {
       const d = await apiClient<SswRes>('getBankSsw', [nomor], {
@@ -773,7 +794,7 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
       const err = e as ApiError;
       setSswGalat(err?.message || t('kotoba.galat_muat'));
     } finally {
-      setSswMemuat(false);
+      selesaiSsw();
     }
   };
   sswRef.current = muatSsw;
@@ -786,8 +807,11 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
    * permintaan manifest, dan supaya satu kunjungan tidak mengunduh 341 KB.
    */
   const muatBidang = async (nomor: string, id: string) => {
-    if (!nomor || !id || sswMemuat) return;
-    setSswMemuat(true);
+    if (!nomor || !id || bidangTerbangRef.current.has(id)) return;
+    /* Tandai PER ID, bukan sakelar global: bidang lain bebas dimuat meski
+       permintaan bidang ini masih terbang atau akhirnya gagal. */
+    bidangTerbangRef.current.add(id);
+    mulaiSsw();
     setSswGalat('');
     try {
       const d = await apiClient<SswRes>('getBankSsw', [nomor, id], {
@@ -818,7 +842,8 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
       const err = e as ApiError;
       setSswGalat(err?.message || t('kotoba.galat_muat'));
     } finally {
-      setSswMemuat(false);
+      bidangTerbangRef.current.delete(id);
+      selesaiSsw();
     }
   };
   const muatBidangRef = useRef<(nomor: string, id: string) => void>(() => {});

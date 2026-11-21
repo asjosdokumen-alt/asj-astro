@@ -290,4 +290,60 @@ describe('/kotoba — modul latihan per bidang SSW', () => {
        server lagi. Kalau ini gagal, efek pemuat kehilangan penjaganya. */
     expect(apiMock.mock.calls.filter((c) => c[0] === 'getBankSsw').length).toBe(2);
   });
+
+  it('ganti bidang saat muat bidang pertama masih terbang tidak menggugurkan bidang kedua', async () => {
+    loginSebagaiSiswa();
+
+    /* Permintaan kaigo sengaja digantung lalu DIGAGALKAN. Ini meniru jaringan
+       putus pada bidang pertama tepat saat siswa berpindah ke bidang lain. */
+    let gagalkanKaigo: (e: Error) => void = () => {};
+    const kaigoTertunda = new Promise((_resolve, reject) => {
+      gagalkanKaigo = reject;
+    });
+
+    apiMock.mockImplementation((action: string, args?: unknown[]) => {
+      if (action !== 'getBankSsw') return Promise.resolve(BANK_BUKU);
+      const id = String(args?.[1] ?? '').trim();
+      if (!id) {
+        return Promise.resolve({
+          success: true,
+          isVip: true,
+          jumlah: BANK_SSW.jumlah,
+          bidang: BANK_SSW.bidang.map(({ id, nama, namaJp, ringkas }) => ({
+            id, nama, namaJp, ringkas,
+          })),
+        });
+      }
+      if (id === 'kaigo') return kaigoTertunda;
+      const satu = BANK_SSW.bidang.find((b) => b.id === id);
+      return Promise.resolve(
+        satu
+          ? { success: true, isVip: true, jumlah: satu.kata.length, bidang: [satu] }
+          : { success: false, error: 'BIDANG_TIDAK_DIKENAL' },
+      );
+    });
+
+    render(<KotobaGame />);
+    await waitFor(() => expect(screen.getByText('Flashcard')).toBeTruthy());
+
+    fireEvent.click(screen.getByText('Bidang Kerja (SSW)'));
+    await waitFor(() => expect(screen.getByLabelText('Pilih bidang kerja')).toBeTruthy());
+
+    /* Tahap kedua untuk kaigo betul-betul sudah terbang (masih tertunda). */
+    await waitFor(() =>
+      expect(
+        apiMock.mock.calls.some((c) => c[0] === 'getBankSsw' && c[1]?.[1] === 'kaigo'),
+      ).toBe(true),
+    );
+
+    /* Siswa pindah bidang SELAGI kaigo belum selesai, lalu kaigo gagal. */
+    pilihBidang('inshokuhin');
+    gagalkanKaigo(new Error('jaringan putus'));
+
+    /* Bidang kedua harus tetap dimuat. Di kode lama, `muatBidang` menolak
+       permintaan karena `sswMemuat` masih true; efek tidak pernah jalan lagi
+       karena `kataPerBidang` tidak berubah ⇒ tes ini merah (R5). */
+    fireEvent.click(screen.getByText('Kamus'));
+    await waitFor(() => expect(screen.getByText('食材')).toBeTruthy());
+  });
 });
