@@ -86,7 +86,21 @@ export interface KotobaSsw {
   r: string;
   /** Arti Bahasa Indonesia. */
   id: string;
+  /**
+   * Urutan belajar: 1 = dipakai tiap hari di lapangan, 2 = sering muncul di
+   * ujian/prosedur (keselamatan, mutu), 3 = dokumen & administrasi.
+   *
+   * BUKAN "penting/tidak penting" — ketiganya tetap dipelajari. Ia hanya
+   * menentukan mana yang lebih dulu muncul: kuis memakai ini sebagai pengali
+   * bobot, dan kamus mengurutkannya. Tanpa ini, kata "休憩" (istirahat) dan
+   * "型枠" (bekisting) punya peluang sama besar untuk muncul, padahal yang
+   * kedua itu alat yang dipegang tiap hari.
+   */
+  p: Prioritas;
 }
+
+/** 1 = lapangan · 2 = ujian/prosedur · 3 = dokumen. */
+export type Prioritas = 1 | 2 | 3;
 
 /** Satu bidang kerja. */
 export interface BidangSsw {
@@ -104,8 +118,22 @@ export interface BidangSsw {
 /** Urutan kolom tuple: [kategori, jenis, kanji, hiragana, romaji, arti]. */
 type KolomSsw = readonly [KategoriSsw, JenisKataSsw, string, string, string, string];
 
+/**
+ * Urutan belajar dari kategori.
+ *
+ * Kategori → prioritas, bukan tebakan per kata: `alat`/`kerja` adalah yang
+ * dipegang dan dikerjakan tiap hari; `aman`/`mutu` yang paling sering ditanya
+ * di ujian karena menyangkut keselamatan dan hasil; `kantor` (dokumen, laporan,
+ * serah terima) menyusul setelah siswa bisa bekerja.
+ */
+function prioritas(cat: KategoriSsw): Prioritas {
+  if (cat === 'alat' || cat === 'kerja') return 1;
+  if (cat === 'aman' || cat === 'mutu') return 2;
+  return 3;
+}
+
 function keKata(t: KolomSsw): KotobaSsw {
-  return { b: 0, cat: t[0], pos: t[1], k: t[2], h: t[3], r: t[4], id: t[5] };
+  return { b: 0, cat: t[0], pos: t[1], k: t[2], h: t[3], r: t[4], id: t[5], p: prioritas(t[0]) };
 }
 
 const KAIGO = [

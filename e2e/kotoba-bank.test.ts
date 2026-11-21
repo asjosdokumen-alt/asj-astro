@@ -440,3 +440,30 @@ describe('bank SSW · JSON build-time', () => {
     }
   });
 });
+
+/**
+ * Prioritas belajar (1 lapangan · 2 ujian · 3 dokumen) harus konsisten dengan
+ * kategorinya. Ini yang dipakai kuis sebagai pengali bobot dan kamus sebagai
+ * pengurut — kalau dua sumber itu berbeda diam-diam, kata dokumen bisa muncul
+ * lebih sering daripada kata alat, dan tidak ada yang menyadarinya.
+ */
+describe('bank SSW · prioritas belajar', () => {
+  it('setiap kata punya p 1-3 sesuai kategorinya', () => {
+    const harap = (cat: string) =>
+      cat === 'alat' || cat === 'kerja' ? 1 : cat === 'aman' || cat === 'mutu' ? 2 : 3;
+    const salah: string[] = [];
+    for (const b of BIDANG_SSW) {
+      for (const k of b.kata) {
+        if (k.p !== harap(k.cat)) salah.push(`${b.id}:${k.k} (${k.cat}) p=${k.p}`);
+      }
+    }
+    expect(salah).toEqual([]);
+  });
+
+  it('tiap bidang punya ketiga lapis prioritas', () => {
+    for (const b of BIDANG_SSW) {
+      const ada = new Set(b.kata.map((k) => k.p));
+      expect([...ada].sort()).toEqual([1, 2, 3]);
+    }
+  });
+});

@@ -56,6 +56,12 @@ interface Kotoba {
   b: number;
   /** Hanya ada pada kata bidang SSW (lihat `ssw.ts`). */
   cat?: Kategori;
+  /**
+   * Urutan belajar 1-3, hanya pada kata SSW: 1 = dipakai tiap hari di lapangan,
+   * 2 = ujian/prosedur, 3 = dokumen. Dipakai sebagai pengali bobot soal dan
+   * pengurut kamus — bukan penanda "penting/tidak".
+   */
+  p?: 1 | 2 | 3;
   pos: JenisKata;
   k: string;
   h: string;
@@ -932,8 +938,12 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
 
   const bobot = (v: Kotoba): number => {
     const c = progres.kata[kunciKata(v)];
-    if (!c) return 3;
-    return Math.max(1, 1 + Math.min(c.salah, 5) * 3 - Math.min(c.benar, 3));
+    /* Pengali prioritas: kata yang dipegang tiap hari (p=1) muncul 1,6x lebih
+       sering daripada kata dokumen (p=3). Tanpa ini, "休憩" dan "型枠" sama
+       seringnya — padahal yang kedua itu alat yang dipakai setiap hari. */
+    const prio = v.p === 1 ? 1.6 : v.p === 2 ? 1.2 : 1;
+    if (!c) return 3 * prio;
+    return Math.max(1, 1 + Math.min(c.salah, 5) * 3 - Math.min(c.benar, 3)) * prio;
   };
 
   const item = fase === 'tanya' ? soal : null;
@@ -1493,15 +1503,22 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
   const harianBenar = progres.harian?.tanggal === hariIni ? progres.harian.benar : 0;
   const misiSelesai = harianBenar >= MISI_HARIAN;
   const kueri = cari.trim().toLowerCase();
-  const hasilCari = kueri
-    ? pool.filter(
-        (v) =>
-          v.k.includes(cari.trim()) ||
-          v.h.includes(cari.trim()) ||
-          v.r.toLowerCase().includes(kueri) ||
-          v.id.toLowerCase().includes(kueri),
-      )
-    : pool;
+  /* Kamus SSW diurutkan menurut prioritas belajar (1 = lapangan dulu), bukan
+     urutan array. Tanpa ini, kata dokumen bisa muncul di baris pertama kamus
+     sementara kata alat yang dipakai tiap hari ada di bawah. */
+  const urutPrioritas = (arr: readonly Kotoba[]) =>
+    sumber === 'ssw' ? [...arr].sort((a, b) => (a.p ?? 2) - (b.p ?? 2)) : arr;
+  const hasilCari = urutPrioritas(
+    kueri
+      ? pool.filter(
+          (v) =>
+            v.k.includes(cari.trim()) ||
+            v.h.includes(cari.trim()) ||
+            v.r.toLowerCase().includes(kueri) ||
+            v.id.toLowerCase().includes(kueri),
+        )
+      : pool,
+  );
 
   /** Yang benar-benar digambar: pencarian selalu penuh, tanpa pencarian dibatasi. */
   const tampilKamus = kueri || tampilSemua ? hasilCari : hasilCari.slice(0, BATAS_KAMUS);
