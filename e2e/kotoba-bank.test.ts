@@ -244,7 +244,7 @@ describe('bank kosakata buku — Minna no Nihongo Bab 1–50', () => {
 });
 
 describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
-  it('berisi 16 bidang, id unik, dan 3 005 kata', () => {
+  it('berisi 16 bidang, id unik, dan 3 538 kata', () => {
     expect(BIDANG_SSW.length).toBe(16);
     expect(new Set(BIDANG_SSW.map((b) => b.id)).size).toBe(16);
     /* Angka eksplisit, sama alasannya dengan bank buku: perluasan harus bisa
@@ -268,8 +268,15 @@ describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
        unsou 124, gyogyou 120, koukuu 113, ringyou 113, zousen 113,
        mokuzai 112 (ditambah kuriiningu 232 dan inshokuhin 867 yang sudah
        besar). Angka per bidang diukur dari `BIDANG_SSW`, bukan dijumlah
-       tangan. */
-    expect(JUMLAH_SSW).toBe(3005);
+       tangan.
+       3 005 -> 3 538 (2026-11-21, "gaskeun super lengkap"): +533, dan sejak
+       commit sebelumnya bank ini TIDAK lagi dibundel ke fungsi (JSON
+       build-time), jadi angka ini boleh naik tanpa menyentuh plafon 600 KB.
+       Bidang terkecil kini 155 kata: kensetsu 203, kaigo 206, seizou 163,
+       gaishoku 178, nougyou 161, gyogyou 181, shukuhaku 185, seibi 164,
+       koukuu 162, unsou 180, tetsudou 162, ringyou 159, mokuzai 180,
+       zousen 155 (plus kuriiningu 232, inshokuhin 867). */
+    expect(JUMLAH_SSW).toBe(3538);
     const jumlah = BIDANG_SSW.reduce((n, b) => n + b.kata.length, 0);
     expect(jumlah).toBe(JUMLAH_SSW);
   });

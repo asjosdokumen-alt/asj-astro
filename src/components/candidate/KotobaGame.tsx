@@ -970,11 +970,37 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
    * tampil (kalau pool-nya lebih dari satu kata). Mengulang kata yang sama
    * dua kali berurutan terasa seperti bug, bukan latihan.
    */
+  /**
+   * Kata yang BARU SAJA tampil, maksimal 12.
+   *
+   * Keluhan pemilik 2026-11-21: "soalnya itu itu saja". Penyebabnya bukan
+   * pembobotan — kata yang belum pernah benar memang berbobot 3 dan yang sudah
+   * hafal 1 — melainkan kenyataan bahwa satu-satunya kata yang dikecualikan
+   * hanyalah kata SEBELUMNYA. Dengan pool 15 kata (kategori sempit), kata yang
+   * sama bisa muncul 4 kali dalam 10 soal dan terasa seperti soal tetap.
+   *
+   * Riwayat ini mengecualikan 12 kata terakhir, tapi hanya kalau pilihannya
+   * masih cukup (>= 8). Pada kategori yang sangat sempit, memaksa 12 kata unik
+   * akan mengosongkan pilihan — dan soal kosong lebih buruk daripada soal
+   * berulang.
+   */
+  const RIWAYAT_MAKS = 12;
+  const riwayatRef = useRef<string[]>([]);
+
   const tarikSoal = (dasar: readonly Kotoba[], kecuali: Kotoba | null): Kotoba | null => {
-    const calon =
+    let calon =
       dasar.length > 1 && kecuali ? dasar.filter((v) => kunciKata(v) !== kunciKata(kecuali)) : dasar;
+    if (calon.length > 8) {
+      const segar = calon.filter((v) => !riwayatRef.current.includes(kunciKata(v)));
+      if (segar.length >= 8) calon = segar;
+    }
     const hasil = pilihBerbobot(calon.length ? calon : dasar, 1, bobot);
-    return hasil[0] || null;
+    const pilih = hasil[0] || null;
+    if (pilih) {
+      const k = kunciKata(pilih);
+      riwayatRef.current = [...riwayatRef.current.filter((x) => x !== k), k].slice(-RIWAYAT_MAKS);
+    }
+    return pilih;
   };
 
   /** Pasang satu soal ke layar (atau akhiri ronde kalau tidak ada kata). */
@@ -1008,6 +1034,9 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
     setJumlahBenar(0);
     setSalahKata([]);
     rondeRef.current = [];
+    /* Ronde baru = riwayat soal baru. Tanpa reset, 12 kata dari ronde
+       sebelumnya masih dikecualikan dan ronde berikutnya terasa mundur. */
+    riwayatRef.current = [];
     if (khusus?.length) {
       const bag = acak(khusus);
       setKantong(bag);
