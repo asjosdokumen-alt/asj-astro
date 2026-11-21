@@ -16,7 +16,11 @@ import { makeSurfaceHandler } from './_lib/netlify-wrapper-surface.js';
 import { KOTOBA_ACTIONS } from './surfaces/kotoba.js';
 import { TES_ACTIONS } from './surfaces/tes.js';
 export default adapt(makeSurfaceHandler([KOTOBA_ACTIONS, TES_ACTIONS], [
-  'getBankKotoba', 'getBankSsw', 'getBankMatematika',
+  // 2026-11-21: `getBankSsw` dipindah ke entry `kotoba-ssw.js` (surface `ssw`).
+  // Meninggalkan nama itu di daftar ini membuat `verify:binding` merah: entry
+  // ini mengizinkan action yang tidak lagi dimilikinya. Klien sudah memanggil
+  // `/.netlify/functions/kotoba-ssw` lewat `apiEndpoint.ts`.
+  'getBankKotoba', 'getBankMatematika',
   'getStatusTes', 'simpanHasilTes', 'getHasilTesAdmin', 'setTesAktif',
   // Asesmen penalaran (2026-11-07). Daftar ini adalah gerbang entry: action
   // yang tidak disebut di sini dijawab 404 oleh fungsi ini, lalu klien

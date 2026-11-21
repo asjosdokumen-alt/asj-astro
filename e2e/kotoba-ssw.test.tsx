@@ -47,6 +47,14 @@ const BANK_BUKU = {
 /**
  * Dua bidang. Kata sengaja dipilih yang TIDAK ada di bank buku di atas, supaya
  * "kata bidang tampil" tidak bisa lulus hanya karena bank buku ikut tergambar.
+ *
+ * Sejak 2026-11-21 server mengirim bank ini DUA TAHAP: `getBankSsw(nomor)`
+ * membalas manifest (bidang ringkas TANPA `kata`), lalu
+ * `getBankSsw(nomor, id)` membalas SATU bidang lengkap dengan katanya. Mock di
+ * `beforeEach` di bawah meniru kontrak itu — termasuk memilih bidang dari argumen
+ * kedua. Mock satu tahap yang mengembalikan seluruh bank pada setiap panggilan
+ * membuat tes menyala hijau PALSU: `d.bidang[0]` selalu kaigo, sehingga
+ * perpindahan ke bidang lain tidak pernah benar-benar diuji.
  */
 const BANK_SSW = {
   success: true,
@@ -118,9 +126,28 @@ describe('/kotoba — modul latihan per bidang SSW', () => {
   beforeEach(() => {
     localStorage.clear();
     apiMock.mockReset();
-    apiMock.mockImplementation((action: string) =>
-      Promise.resolve(action === 'getBankSsw' ? BANK_SSW : BANK_BUKU),
-    );
+    apiMock.mockImplementation((action: string, args?: unknown[]) => {
+      if (action !== 'getBankSsw') return Promise.resolve(BANK_BUKU);
+      /* Tahap 1: tanpa id → manifest, 16 bidang ringkas tanpa kata. */
+      const id = String(args?.[1] ?? '').trim();
+      if (!id) {
+        return Promise.resolve({
+          success: true,
+          isVip: true,
+          jumlah: BANK_SSW.jumlah,
+          bidang: BANK_SSW.bidang.map(({ id, nama, namaJp, ringkas }) => ({
+            id, nama, namaJp, ringkas,
+          })),
+        });
+      }
+      /* Tahap 2: dengan id → SATU bidang lengkap, dipilih dari argumen. */
+      const satu = BANK_SSW.bidang.find((b) => b.id === id);
+      return Promise.resolve(
+        satu
+          ? { success: true, isVip: true, jumlah: satu.kata.length, bidang: [satu] }
+          : { success: false, error: 'BIDANG_TIDAK_DIKENAL' },
+      );
+    });
     authStore.set({
       role: 'guest',
       name: '',
@@ -231,8 +258,10 @@ describe('/kotoba — modul latihan per bidang SSW', () => {
 
     fireEvent.click(screen.getByText('Bidang Kerja (SSW)'));
     await waitFor(() => expect(screen.getByLabelText('Pilih kategori kerja')).toBeTruthy());
-    /* Bidang kaigo di bank uji ini berisi 4 kata; kategori "aman" hanya 1. */
-    expect(screen.getByText(/4 kosakata/)).toBeTruthy();
+    /* Bidang kaigo di bank uji ini berisi 4 kata; kategori "aman" hanya 1.
+       Kata datang di tahap KEDUA, setelah dropdown (tahap manifest) muncul —
+       sehingga kopnya harus ditunggu, bukan dibaca seketika. */
+    await waitFor(() => expect(screen.getByText(/4 kosakata/)).toBeTruthy());
 
     pilihOpsi('Pilih kategori kerja', 'aman');
     await waitFor(() => expect(screen.getByText(/1 kosakata/)).toBeTruthy());
@@ -244,10 +273,14 @@ describe('/kotoba — modul latihan per bidang SSW', () => {
     await waitFor(() => expect(screen.getByText('Flashcard')).toBeTruthy());
 
     fireEvent.click(screen.getByText('Bidang Kerja (SSW)'));
-    await waitFor(() => expect(screen.getByLabelText('Pilih bidang kerja')).toBeTruthy());
-
-    const panggilanSsw = apiMock.mock.calls.filter((c) => c[0] === 'getBankSsw').length;
-    expect(panggilanSsw).toBe(1);
+    /* Dua panggilan memang disengaja: manifest + satu bidang. Tunggu sampai
+       keduanya terjadi sebelum mengunci baseline, kalau tidak baseline-nya 1
+       dan tes menjadi flaky (tahap 2 masih dalam penerbangan). Yang diuji di
+       sini bukan jumlahnya, melainkan bahwa jumlah itu TIDAK bertambah setelah
+       berpindah tab — lihat ekspektasi kedua di bawah. */
+    await waitFor(() =>
+      expect(apiMock.mock.calls.filter((c) => c[0] === 'getBankSsw').length).toBe(2),
+    );
 
     fireEvent.click(screen.getByText('Buku (Bab 1–50)'));
     fireEvent.click(screen.getByText('Kamus'));
@@ -255,6 +288,6 @@ describe('/kotoba — modul latihan per bidang SSW', () => {
     await waitFor(() => expect(screen.getByText('私')).toBeTruthy());
     /* Bank SSW sudah di memori: berpindah bolak-balik tidak boleh menembak
        server lagi. Kalau ini gagal, efek pemuat kehilangan penjaganya. */
-    expect(apiMock.mock.calls.filter((c) => c[0] === 'getBankSsw').length).toBe(1);
+    expect(apiMock.mock.calls.filter((c) => c[0] === 'getBankSsw').length).toBe(2);
   });
 });
