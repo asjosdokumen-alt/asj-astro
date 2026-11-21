@@ -1,136 +1,126 @@
 {
-  "tetsudou": {
-    "alat": [
-      ["軌道", "きどう", "Jalur rel"],
-      ["継目", "つぎめ", "Sambungan rel"],
-      ["分岐器", "ぶんきき", "Percabangan rel"],
-      ["車止め", "しゃどめ", "Penahan gerbong"],
-      ["架線", "かせん", "Kabel listrik atas"],
-      ["パンタグラフ", "ぱんたぐらふ", "Pantograf"],
-      ["車両", "しゃりょう", "Gerbong / kereta"],
-      ["券売機", "けんばいき", "Mesin tiket"],
-      ["時刻表", "じこくひょう", "Jadwal kereta"],
-      ["白線", "はくせん", "Garis putih peron"]
-    ],
-    "kerja": [
-      ["巡回します", "じゅんかいします", "Berpatroli"],
-      ["整備します", "せいびします", "Merawat"],
-      ["清掃します", "せいそうします", "Membersihkan"],
-      ["誘導します", "ゆうどうします", "Memandu penumpang"],
-      ["扉を閉めます", "とびらをしめます", "Menutup pintu"],
-      ["ブレーキを掛けます", "ぶれーきをかけます", "Mengaktifkan rem"],
-      ["連絡します", "れんらくします", "Menghubungi"]
-    ],
-    "aman": [
-      ["ホーム転落", "ほーむてんらく", "Jatuh dari peron ke jalur"],
-      ["線路立入", "せんろたちいり", "Masuk area rel"],
-      ["救護", "きゅうご", "Pertolongan pertama"],
-      ["視認", "しにん", "Pandangan / visibilitas"]
-    ],
-    "mutu": [
-      ["安全運行", "あんぜんうんこう", "Operasi perjalanan aman"],
-      ["車内清掃", "しゃないせいそう", "Kebersihan dalam kereta"]
-    ],
-    "kantor": [
-      ["乗務員", "じょうむいん", "Kru kereta"],
-      ["車掌", "しゃしょう", "Kondektur"],
-      ["運転士", "うんてんし", "Masinis"],
-      ["駅員", "えきいん", "Petugas stasiun"],
-      ["利用者", "りようしゃ", "Pengguna jasa"],
-      ["忘れ物", "わすれもの", "Barang tertinggal"],
-      ["落とし物", "おとしもの", "Barang hilang"],
-      ["定期券", "ていきけん", "Tiket langganan"]
-    ]
-  },
   "ringyou": {
     "alat": [
-      ["チェンソーオイル", "ちぇんそーおいる", "Oli chainsaw"],
-      ["目立て工具", "めだてこうぐ", "Alat asah rantai"],
-      ["メジャー", "めじゃー", "Meteran"],
-      ["救急セット", "きゅうきゅうせっと", "Kotak P3K"],
-      ["搬出索", "はんしゅつさく", "Tali penarik kayu"],
-      ["荷台", "にだい", "Bak truk"],
-      ["燃料", "ねんりょう", "Bahan bakar"]
+      ["ウィンチ", "ういんち", "Penarik kabel"],
+      ["索道", "さくどう", "Cable logging"],
+      ["林道", "りんどう", "Jalan hutan"],
+      ["熊鈴", "くますず", "Lonceng anti-beruang"],
+      ["丸太", "まるた", "Batang kayu gelondongan"],
+      ["チェンソー刃", "ちぇんそーは", "Mata rantai chainsaw"],
+      ["燃料タンク", "ねんりょうたんく", "Tangki bahan bakar"],
+      ["応急処置セット", "おうきゅうしょちせっと", "Perlengkapan P3K"]
     ],
     "kerja": [
-      ["枝を払います", "えだをはらいます", "Memangkas dahan"],
-      ["玉切ります", "たまぎります", "Memotong gelondongan"],
-      ["測ります", "はかります", "Mengukur"],
-      ["集めます", "あつめます", "Mengumpulkan kayu"],
-      ["片付けます", "かたづけます", "Merapikan"],
-      ["手入れします", "ていれします", "Merawat alat"]
+      ["地拵えします", "じごしらえします", "Menyiapkan lahan tanam"],
+      ["苗木を植えます", "なえぎをうえます", "Menanam bibit"],
+      ["下草を刈ります", "したくさをかります", "Memangkas gulma"],
+      ["道を作ります", "みちをつくります", "Membuat jalur"],
+      ["丸太を運びます", "まるたをはこびます", "Mengangkut gelondongan"],
+      ["積み重ねます", "つみかさねます", "Menumpuk kayu"]
     ],
     "aman": [
-      ["すね当て", "すねあて", "Pelindung betis"],
-      ["防振手袋", "ぼうしんてぶくろ", "Sarung tangan anti-getar"]
+      ["退避", "たいひ", "Mengambil posisi aman"],
+      ["声掛け", "こえがけ", "Saling mengingatkan"],
+      ["危険予知", "きけんよち", "Prediksi bahaya"],
+      ["あご紐", "あごひも", "Tali dagu helm"]
     ],
     "mutu": [
-      ["等級", "とうきゅう", "Kelas mutu"],
-      ["長さ", "ながさ", "Panjang"],
-      ["直径", "ちょっけい", "Diameter"],
-      ["含水率", "がんすいりつ", "Kadar air"]
+      ["年輪", "ねんりん", "Lingkaran tahun"],
+      ["材質", "ざいしつ", "Kualitas kayu"],
+      ["検査", "けんさ", "Pemeriksaan"],
+      ["選別", "せんべつ", "Sortir kayu"]
     ],
     "kantor": [
-      ["森林組合", "しんりんくみあい", "Koperasi kehutanan"],
-      ["施業計画", "しぎょうけいかく", "Rencana pengelolaan hutan"],
-      ["発注", "はっちゅう", "Pemesanan"],
-      ["納品", "のうひん", "Pengiriman barang"]
-    ]
-  },
-  "mokuzai": {
-    "alat": [
-      ["木工ボンド", "もっこうぼんど", "Lem kayu"],
-      ["クランプ", "くらんぷ", "Penjepit"],
-      ["定規", "じょうぎ", "Penggaris"],
-      ["やすり", "やすり", "Kikir"],
-      ["塗料", "とりょう", "Cat"],
-      ["刷毛", "はけ", "Kuas"]
-    ],
-    "kerja": [
-      ["選別します", "せんべつします", "Menyortir"],
-      ["積み上げます", "つみあげます", "Menumpuk"],
-      ["出荷します", "しゅっかします", "Mengirim barang"]
-    ],
-    "aman": [
-      ["保護手袋", "ほごてぶくろ", "Sarung tangan pelindung"],
-      ["安全靴", "あんぜんぐつ", "Sepatu safety"]
-    ],
-    "mutu": [
-      ["仕上がり", "しあがり", "Hasil akhir"],
-      ["割れ", "われ", "Retak"],
-      ["反り", "そり", "Melengkung"]
-    ],
-    "kantor": [
-      ["受注", "じゅちゅう", "Pesanan masuk"],
-      ["納期", "のうき", "Tenggat pengiriman"],
-      ["検品", "けんぴん", "Pemeriksaan barang"]
+      ["市有林", "しゆうりん", "Hutan milik kota"],
+      ["国有林", "こくゆうりん", "Hutan negara"],
+      ["造林補助金", "ぞうりんほじょきん", "Subsidi penanaman"],
+      ["森林認証", "しんりんにんしょう", "Sertifikasi hutan"]
     ]
   },
   "zousen": {
     "alat": [
-      ["クレーン", "くれーん", "Crane"],
-      ["玉掛けワイヤ", "たまかけわいや", "Sling crane"],
-      ["シャックル", "しゃっくる", "Shackle"],
-      ["トーチ", "とーち", "Torch las"]
+      ["ガスボンベ", "がすぼんべ", "Tabung gas"],
+      ["酸素ボンベ", "さんそぼんべ", "Tabung oksigen"],
+      ["アーク溶接機", "あーくようせつき", "Mesin las busur"],
+      ["半自動溶接機", "はんじどうようせつき", "Mesin las semi-otomatis"],
+      ["ワイヤブラシ", "わいやぶらし", "Sikat kawat"],
+      ["チッピングハンマー", "ちっぴんぐはんまー", "Palu terak las"],
+      ["定規", "じょうぎ", "Penggaris"],
+      ["墨出し器", "すみだしき", "Alat penanda garis"]
     ],
     "kerja": [
-      ["研削します", "けんさくします", "Menggerinda"],
-      ["塗り直します", "ぬりなおします", "Mengecat ulang"],
-      ["水密試験します", "すいみつしけんします", "Uji kedap air"]
+      ["仮付けします", "かりづけします", "Menitik las"],
+      ["開先を取ります", "かいさきをとります", "Membuat alur las"],
+      ["歪みを直します", "ひずみをなおします", "Meluruskan deformasi"],
+      ["板を曲げます", "いたをまげます", "Membengkokkan plat"],
+      ["穴を開けます", "あなをあけます", "Melubangi plat"],
+      ["溶接部を検査します", "ようせつぶをけんさします", "Memeriksa hasil las"],
+      ["塗膜を測ります", "とまくをはかります", "Mengukur tebal cat"]
     ],
     "aman": [
-      ["危険予知活動", "きけんよちかつどう", "Kegiatan prediksi bahaya"],
-      ["保護帽", "ほごぼう", "Helm pelindung"]
+      ["ガス漏れ", "がすもれ", "Kebocoran gas"],
+      ["爆発", "ばくはつ", "Ledakan"],
+      ["高所作業", "こうしょさぎょう", "Kerja di ketinggian"],
+      ["足場点検", "あしばてんけん", "Pemeriksaan perancah"],
+      ["声掛け", "こえがけ", "Saling mengingatkan"]
     ],
     "mutu": [
-      ["水密", "すいみつ", "Kedap air"],
-      ["歪み", "ひずみ", "Deformasi"],
-      ["板厚", "いたあつ", "Tebal plat"]
+      ["非破壊検査", "ひはかいけんさ", "Uji tak rusak"],
+      ["超音波検査", "ちょうおんぱけんさ", "Uji ultrasonik"],
+      ["外観検査", "がいかんけんさ", "Inspeksi visual"],
+      ["塗装膜厚", "とそうまくあつ", "Tebal lapisan cat"],
+      ["溶接欠陥", "ようせつけっかん", "Cacat las"],
+      ["工程", "こうてい", "Tahapan pekerjaan"]
     ],
     "kantor": [
-      ["検査記録", "けんさきろく", "Catatan pemeriksaan"],
-      ["納期", "のうき", "Tenggat pengiriman"],
-      ["発注", "はっちゅう", "Pemesanan"]
+      ["船主", "ふなぬし", "Pemilik kapal"],
+      ["船級協会", "せんきゅうきょうかい", "Badan klasifikasi"],
+      ["進水式", "しんすいしき", "Upacara peluncuran"],
+      ["試運転", "しうんてん", "Uji coba mesin"],
+      ["引き渡し", "ひきわたし", "Serah terima kapal"]
+    ]
+  },
+  "mokuzai": {
+    "alat": [
+      ["木工旋盤", "もっこうせんばん", "Mesin bubut kayu"],
+      ["トリマー", "とりまー", "Trimmer"],
+      ["ジグソー", "じぐそー", "Jigsaw"],
+      ["インパクトドライバー", "いんぱくとどらいばー", "Obeng impact"],
+      ["ビス", "びす", "Sekrup"],
+      ["釘", "くぎ", "Paku"],
+      ["サンドペーパー", "さんどぺーぱー", "Amplas"],
+      ["ニス", "にす", "Vernis"]
+    ],
+    "kerja": [
+      ["木取りします", "きどりします", "Memilih potongan kayu"],
+      ["墨付けします", "すみつけします", "Menandai kayu"],
+      ["鉋を掛けます", "かんなをかけます", "Menyerut dengan ketam"],
+      ["のこぎりで切ります", "のこぎりできります", "Menggergaji"],
+      ["穴を開けます", "あなをあけます", "Melubangi"],
+      ["ビスを打ちます", "びすをうちます", "Menyetel sekrup"],
+      ["継ぎ手を作ります", "つぎてをつくります", "Membuat sambungan"],
+      ["面を取ります", "めんをとります", "Menghaluskan sisi"],
+      ["塗り直します", "ぬりなおします", "Mengecat ulang"],
+      ["検品します", "けんぴんします", "Memeriksa hasil"]
+    ],
+    "aman": [
+      ["耳栓", "みみせん", "Penyumbat telinga"],
+      ["防塵", "ぼうじん", "Perlindungan debu"],
+      ["機械の停止確認", "きかいのていしかくにん", "Memastikan mesin berhenti"]
+    ],
+    "mutu": [
+      ["狂い", "くるい", "Pergeseran bentuk"],
+      ["色むら", "いろむら", "Warna tidak rata"],
+      ["接着強度", "せっちゃくきょうど", "Kekuatan lem"],
+      ["塗装品質", "とそうひんしつ", "Mutu pengecatan"],
+      ["乾燥度", "かんそうど", "Tingkat kekeringan"]
+    ],
+    "kantor": [
+      ["木材加工", "もくざいかこう", "Pengolahan kayu"],
+      ["原木", "げんぼく", "Kayu gelondongan"],
+      ["製材品", "せいざいひん", "Kayu olahan"],
+      ["木取り表", "きどりひょう", "Tabel pemotongan"],
+      ["在庫管理", "ざいこかんり", "Manajemen stok"]
     ]
   }
 }

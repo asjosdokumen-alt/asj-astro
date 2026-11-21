@@ -242,7 +242,7 @@ describe('bank kosakata buku — Minna no Nihongo Bab 1–50', () => {
 });
 
 describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
-  it('berisi 16 bidang, id unik, dan 2 544 kata', () => {
+  it('berisi 16 bidang, id unik, dan 3 005 kata', () => {
     expect(BIDANG_SSW.length).toBe(16);
     expect(new Set(BIDANG_SSW.map((b) => b.id)).size).toBe(16);
     /* Angka eksplisit, sama alasannya dengan bank buku: perluasan harus bisa
@@ -259,8 +259,15 @@ describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
        ringyou 65 -> 88, zousen 67 -> 82, mokuzai 66 -> 81). Ditulis lewat
        `deliverables/tambah-ssw.py`, yang menurunkan romaji dari kana memakai
        konverter yang SAMA dengan tes ini dan menolak kunci ganda; 83 usulan
-       dibuang karena sudah ada. */
-    expect(JUMLAH_SSW).toBe(2544);
+       dibuang karena sudah ada.
+       2 544 -> 3 005 (2026-11-21, lanjutan "masukkan semua lengkap"): +461.
+       Semua bidang kini >= 112 kata: kensetsu 203, kaigo 175, seizou 163,
+       gaishoku 148, nougyou 135, seibi 135, shukuhaku 127, tetsudou 125,
+       unsou 124, gyogyou 120, koukuu 113, ringyou 113, zousen 113,
+       mokuzai 112 (ditambah kuriiningu 232 dan inshokuhin 867 yang sudah
+       besar). Angka per bidang diukur dari `BIDANG_SSW`, bukan dijumlah
+       tangan. */
+    expect(JUMLAH_SSW).toBe(3005);
     const jumlah = BIDANG_SSW.reduce((n, b) => n + b.kata.length, 0);
     expect(jumlah).toBe(JUMLAH_SSW);
   });

@@ -125,10 +125,12 @@ const SURFACE_ENDPOINTS: Record<string, string> = {
   // cold start tanpa memisahkan apa pun.
   getBankKotoba: '/.netlify/functions/kotoba',
 
-  // Bank kosakata bidang kerja (SSW) — 16 bidang 特定技能. Menumpang `ai-chat`
-  // dengan alasan yang sama: penjaganya sama, dan fungsi terpisah hanya
-  // menambah satu cold start tanpa memisahkan apa pun.
-  getBankSsw: '/.netlify/functions/kotoba',
+  // Bank kosakata bidang kerja (SSW) — 16 bidang 特定技能. Entry SENDIRI sejak
+  // 2026-11-21: banknya 3.005 kata dan `kotoba.js` melewati plafon keras
+  // 600 KB (terukur 626,9 KB) saat bank ini masih menumpang di sana. Cold start
+  // tambahan itu diterima karena hanya halaman /kotoba mode bidang yang
+  // memanggilnya, bukan setiap kunjungan.
+  getBankSsw: '/.netlify/functions/kotoba-ssw',
 
   // Bank soal matematika (/matematika) — menumpang `ai-chat` dengan alasan yang
   // sama seperti dua bank di atas: satu fungsi tambahan berarti satu cold start

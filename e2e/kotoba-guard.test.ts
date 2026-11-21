@@ -46,6 +46,10 @@ vi.mock('../netlify/functions/_lib/wawancara/bank', () => bankMock);
 // Bank soal pindah ke surface sendiri 2026-11-05 (ai-chat.js 603,5 → 243 KB).
 // Gerbangnya tetap sama; yang berubah hanya modul yang mengekspornya.
 const { KOTOBA_ACTIONS: AI_ACTIONS } = await import('../netlify/functions/surfaces/kotoba');
+/* `getBankSsw` pindah ke surface sendiri 2026-11-21 (banknya 3.005 kata, dan
+   `kotoba.js` melewati plafon 600 KB). Gerbangnya tetap sama — yang diuji di
+   sini perilakunya, bukan berkas mana yang menampungnya. */
+const { SSW_ACTIONS } = await import('../netlify/functions/surfaces/ssw');
 
 describe('getBankKotoba — siswa ASJ saja', () => {
   beforeEach(() => {
@@ -124,14 +128,14 @@ describe('getBankSsw — siswa ASJ saja', () => {
   });
 
   it('tanpa sesi: ditolak, dan tidak ada satu bidang pun terkirim', async () => {
-    const r = (await AI_ACTIONS.getBankSsw([SISWA], undefined)) as Record<string, unknown>;
+    const r = (await SSW_ACTIONS.getBankSsw([SISWA], undefined)) as Record<string, unknown>;
     expect(r.success).toBe(false);
     expect(r.sessionInvalid).toBe(true);
     expect(r.bidang).toBeUndefined();
   });
 
   it('kandidat bukan siswa: ditolak dengan isVip:false, tanpa data bidang', async () => {
-    const r = (await AI_ACTIONS.getBankSsw([BIASA], 'tok-biasa')) as Record<string, unknown>;
+    const r = (await SSW_ACTIONS.getBankSsw([BIASA], 'tok-biasa')) as Record<string, unknown>;
     expect(r.success).toBe(false);
     expect(r.isVip).toBe(false);
     expect(r.sessionInvalid).toBeUndefined();
@@ -139,7 +143,7 @@ describe('getBankSsw — siswa ASJ saja', () => {
   });
 
   it('kandidat siswa: 16 bidang terkirim, tiap bidang berisi kata', async () => {
-    const r = (await AI_ACTIONS.getBankSsw([SISWA], 'tok-siswa')) as Record<string, unknown>;
+    const r = (await SSW_ACTIONS.getBankSsw([SISWA], 'tok-siswa')) as Record<string, unknown>;
     expect(r.success).toBe(true);
     expect(r.isVip).toBe(true);
     const bidang = r.bidang as Array<Record<string, unknown>>;
@@ -159,14 +163,14 @@ describe('getBankSsw — siswa ASJ saja', () => {
   });
 
   it('kandidat tidak bisa membuka WA orang lain, walau dia sendiri siswa', async () => {
-    const r = (await AI_ACTIONS.getBankSsw([BIASA], 'tok-siswa')) as Record<string, unknown>;
+    const r = (await SSW_ACTIONS.getBankSsw([BIASA], 'tok-siswa')) as Record<string, unknown>;
     expect(r.success).toBe(false);
     expect(r.sessionInvalid).toBe(true);
   });
 
   it('pemeriksaan status gagal (DB mati) tidak menuduh kandidat "bukan siswa"', async () => {
     bankMock.statusVip.mockResolvedValue(null);
-    const r = (await AI_ACTIONS.getBankSsw([SISWA], 'tok-siswa')) as Record<string, unknown>;
+    const r = (await SSW_ACTIONS.getBankSsw([SISWA], 'tok-siswa')) as Record<string, unknown>;
     expect(r.success).toBe(false);
     expect(r.isVip).toBeUndefined();
     expect(String(r.message)).toMatch(/Gagal memeriksa status siswa/);

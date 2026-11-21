@@ -137,8 +137,9 @@ const ACTION_TO_SURFACE: Record<string, SurfaceLoader> = {
   transkripsikanSuara:        () => import('./ai').then(m => m.AI_ACTIONS),
   // Bank kosakata (kotoba) — minigame hafalan, gerbang siswa ASJ yang sama.
   getBankKotoba:              () => import('./kotoba').then(m => m.KOTOBA_ACTIONS),
-  // Bank kosakata 16 bidang kerja (SSW) — gerbang siswa ASJ yang sama.
-  getBankSsw:              () => import('./kotoba').then(m => m.KOTOBA_ACTIONS),
+  // Bank kosakata 16 bidang kerja (SSW) — surface SENDIRI sejak 2026-11-21
+  // (banknya 3.005 kata; menumpang `kotoba` membuat entry itu melewati plafon).
+  getBankSsw:              () => import('./ssw').then(m => m.SSW_ACTIONS),
   // Bank soal matematika — gerbang siswa ASJ yang sama.
   getBankMatematika:              () => import('./kotoba').then(m => m.KOTOBA_ACTIONS),
   // ── Tes mandiri (2026-11-06) ──────────────────────────────────────────────

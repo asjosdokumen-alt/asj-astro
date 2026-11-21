@@ -48,30 +48,11 @@ export const KOTOBA_ACTIONS: Record<
       jumlahN5: JUMLAH_N5,
     };
   },
-  // ── Bank kosakata bidang kerja (SSW) — modul latihan per bidang ──────────
-  // Dipisah dari `getBankKotoba` karena dua alasan yang keduanya praktis:
-  //   • ukuran — 320 kata bidang tidak perlu ikut terkirim ke siswa yang cuma
-  //     ingin menghafal bab buku, dan sebaliknya;
-  //   • umur data — kata bidang berubah saat bidangnya berubah, sedangkan bank
-  //     buku berubah saat silabusnya berubah. Satu endpoint untuk keduanya
-  //     berarti setiap perubahan kecil menggeser dua hal sekaligus.
-  //
-  // `bidang` diambil dari daftar tertutup di `ssw.ts` — argumen dari klien
-  // TIDAK dipakai untuk memilih data, jadi tidak ada jalur "kirim id sembarang"
-  // ke data lain.
-  getBankSsw: async (p: unknown[], s?: string) => {
-    const wa = String(p?.[0] ?? '').trim();
-    const tolak = await tolakKecualiSiswa(s, wa);
-    if (tolak) return tolak;
-    const { BIDANG_SSW, JUMLAH_SSW } = await import('../_lib/kotoba/ssw');
-    return {
-      success: true,
-      wa,
-      isVip: true,
-      jumlah: JUMLAH_SSW,
-      bidang: BIDANG_SSW,
-    };
-  },
+  // ── Bank kosakata bidang kerja (SSW) — PINDAH ke `surfaces/ssw.ts` ───────
+  // 2026-11-21: handler `getBankSsw` beserta banknya dipindah ke surface
+  // sendiri. Bank SSW tumbuh 2.024 -> 3.005 kata dan membuat entry ini 626,9 KB
+  // (plafon keras 600 KB). Memisahkan datanya adalah jalan yang sama dengan
+  // pemisahan `kotoba` dari `ai-chat` (2026-11-05). Lihat `surfaces/ssw.ts`.
   // ── Bank soal matematika (`/matematika`) — simulasi tes seleksi ───────────
   // Gerbang SAMA PERSIS dengan bank kosakata di atas. Yang dikirim hanya ke
   // siswa ASJ adalah SOAL CERITA + pembahasannya; generator angka hidup di
