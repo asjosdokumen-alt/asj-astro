@@ -445,7 +445,7 @@ export default function KotobaGame({ waTarget = '', adminMode = false }: Props) 
   /** `null` = belum/tidak diketahui. Jangan putuskan apa pun saat masih null. */
   const [vip, setVip] = useState<boolean | null>(null);
   const [bank, setBank] = useState<Kotoba[]>([]);
-  /** 174 kata N5 tambahan — dikirim bersama bank buku, gerbang yang sama. */
+  /** 395 kata N5 tambahan — dikirim bersama bank buku, gerbang yang sama. */
   const [bankN5, setBankN5] = useState<Kotoba[]>([]);
   const [daftarBab, setDaftarBab] = useState<number[]>([]);
   const [progres, setProgres] = useState<Progres>({ rekor: 0, kata: {} });

@@ -185,6 +185,8 @@ const KAIGO = [
   ['alat', 'noun', '歩行補助ベルト', 'ほこうほじょべると', 'hokouhojoberuto', 'Sabuk bantu jalan'],
   ['alat', 'noun', '介護ベッド', 'かいごべっど', 'kaigobeddo', 'Tempat tidur perawatan'],
   ['alat', 'noun', '床ずれマット', 'とこずれまっと', 'tokozurematto', 'Matras anti luka tekan'],
+  ['alat', 'noun', '酸素吸入器', 'さんそきゅうにゅうき', 'sansokyuunyuuki', 'Alat inhalasi oksigen'],
+  ['alat', 'noun', '移動リフト', 'いどうりふと', 'idourifuto', 'Alat angkat pindah pasien'],
   // kerja
   ['kerja', 'verb', '介助します', 'かいじょします', 'kaijoshimasu', 'Membantu (klien)'],
   ['kerja', 'verb', '移乗します', 'いじょうします', 'ijoushimasu', 'Memindahkan (klien)'],
@@ -239,6 +241,7 @@ const KAIGO = [
   ['kerja', 'verb', '口腔ケアをします', 'こうくうけあをします', 'koukuukeaoshimasu', 'Merawat mulut'],
   ['kerja', 'verb', 'レクリエーションをします', 'れくりえーしょんをします', 'rekurieeshonoshimasu', 'Mengadakan kegiatan'],
   ['kerja', 'verb', '話し相手をします', 'はなしあいてをします', 'hanashiaiteoshimasu', 'Menemani berbicara'],
+  ['kerja', 'verb', '声かけします', 'こえかけします', 'koekakeshimasu', 'Menyapa dan berbicara'],
   // aman
   ['aman', 'noun', '転倒', 'てんとう', 'tentou', 'Terjatuh'],
   ['aman', 'noun', '転落', 'てんらく', 'tenraku', 'Jatuh dari tempat tinggi'],
@@ -282,6 +285,7 @@ const KAIGO = [
   ['aman', 'noun', '浮腫', 'ふしゅ', 'fushu', 'Bengkak'],
   ['aman', 'noun', '不眠', 'ふみん', 'fumin', 'Sulit tidur'],
   ['aman', 'noun', 'せん妄', 'せんもう', 'senmou', 'Delirium'],
+  ['aman', 'noun', '安全確認', 'あんぜんかくにん', 'anzenkakunin', 'Konfirmasi keselamatan'],
   // mutu
   ['mutu', 'noun', '尊厳', 'そんげん', 'songen', 'Martabat klien'],
   ['mutu', 'noun', '自立支援', 'じりつしえん', 'jiritsushien', 'Dukungan kemandirian'],
@@ -312,6 +316,10 @@ const KAIGO = [
   ['mutu', 'noun', 'サービス担当者会議', 'さーびすたんとうしゃかいぎ', 'saabisutantoushakaigi', 'Rapat tim layanan'],
   ['mutu', 'noun', '介護過程', 'かいごかてい', 'kaigokatei', 'Proses keperawatan'],
   ['mutu', 'noun', '目標設定', 'もくひょうせってい', 'mokuhyousettei', 'Penetapan tujuan'],
+  ['mutu', 'noun', '清潔', 'せいけつ', 'seiketsu', 'Kebersihan'],
+  ['mutu', 'noun', '身体拘束', 'しんたいこうそく', 'shintaikousoku', 'Penahanan tubuh'],
+  ['mutu', 'noun', '日常生活', 'にちじょうせいかつ', 'nichijouseikatsu', 'Kehidupan sehari-hari'],
+  ['mutu', 'noun', '観察', 'かんさつ', 'kansatsu', 'Observasi'],
   // kantor
   ['kantor', 'noun', '申し送り', 'もうしおくり', 'moushiokuri', 'Serah terima antar-shift'],
   ['kantor', 'noun', '介護記録', 'かいごきろく', 'kaigokiroku', 'Catatan perawatan'],
@@ -347,6 +355,7 @@ const KAIGO = [
   ['kantor', 'noun', '事故報告書', 'じこほうこくしょ', 'jikohoukokusho', 'Laporan insiden'],
   ['kantor', 'noun', 'ヒヤリハット報告', 'ひやりはっとほうこく', 'hiyarihattohoukoku', 'Laporan nyaris celaka'],
   ['kantor', 'noun', '苦情処理', 'くじょうしょり', 'kujoushori', 'Penanganan keluhan'],
+  ['kantor', 'noun', '日誌', 'にっし', 'nisshi', 'Jurnal harian'],
   ['kantor', 'noun', '入居者', 'にゅうきょしゃ', 'nyuukyosha', 'Penghuni panti'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -367,6 +376,7 @@ const KURIININGU = [
   ['alat', 'noun', '脚立', 'きゃたつ', 'kyatatsu', 'Tangga lipat'],
   ['alat', 'noun', 'ワゴン', 'わごん', 'wagon', 'Troli'],
   ['alat', 'noun', 'ゴミ袋', 'ごみぶくろ', 'gomibukuro', 'Kantong sampah'],
+  ['alat', 'noun', '吸引掃除機', 'きゅういんそうじき', 'kyuuinsoujiki', 'Mesin penyedot debu'],
   // kerja
   ['kerja', 'verb', '掃きます', 'はきます', 'hakimasu', 'Menyapu'],
   ['kerja', 'verb', '拭きます', 'ふきます', 'fukimasu', 'Mengelap'],
@@ -383,6 +393,7 @@ const KURIININGU = [
   ['kerja', 'verb', '点検します', 'てんけんします', 'tenkenshimasu', 'Memeriksa'],
   ['kerja', 'verb', '報告します', 'ほうこくします', 'houkokushimasu', 'Melaporkan'],
   ['kerja', 'noun', 'ワックスがけ', 'わっくすがけ', 'wakkusugake', 'Memplester lilin lantai'],
+  ['kerja', 'verb', '洗浄します', 'せんじょうします', 'senjoushimasu', 'Mencuci bersih'],
   // aman
   ['aman', 'adj', '滑りやすい', 'すべりやすい', 'suberiyasui', 'Mudah licin'],
   ['aman', 'noun', '転倒', 'てんとう', 'tentou', 'Terjatuh'],
@@ -410,6 +421,9 @@ const KURIININGU = [
   ['mutu', 'noun', 'ほこり', 'ほこり', 'hokori', 'Debu'],
   ['mutu', 'noun', 'シミ', 'しみ', 'shimi', 'Bercak'],
   ['mutu', 'noun', '水垢', 'みずあか', 'mizuaka', 'Kerak air'],
+  ['mutu', 'noun', '仕上がり', 'しあがり', 'shiagari', 'Hasil akhir'],
+  ['mutu', 'noun', '斑点', 'はんてん', 'hanten', 'Noda'],
+  ['mutu', 'noun', '清掃基準', 'せいそうきじゅん', 'seisoukijun', 'Standar pembersihan'],
   // kantor
   ['kantor', 'noun', '作業日報', 'さぎょうにっぽう', 'sagyounippou', 'Laporan kerja harian'],
   ['kantor', 'noun', '指示', 'しじ', 'shiji', 'Instruksi'],
@@ -423,6 +437,9 @@ const KURIININGU = [
   ['kantor', 'noun', '鍵', 'かぎ', 'kagi', 'Kunci'],
   ['kantor', 'noun', '入室', 'にゅうしつ', 'nyuushitsu', 'Masuk ruangan'],
   ['kantor', 'noun', '退室', 'たいしつ', 'taishitsu', 'Keluar ruangan'],
+  ['kantor', 'noun', '清掃日誌', 'せいそうにっし', 'seisounisshi', 'Jurnal pembersihan'],
+  ['kantor', 'noun', '資材申請', 'しざいしんせい', 'shizaishinsei', 'Permohonan bahan'],
+  ['kantor', 'noun', '引継ぎ', 'ひきつぎ', 'hikitsugi', 'Serah terima'],
   // ── Tambahan 2026-11-03: dari materi Kotoba LPK ASJ (3.BUIDING CLEANING) ──
   // Dua format PDF di folder ini: tabel `番号 漢字 読み方 インドネシア語`, dan
   // `kata(よみ) Arti`. Keduanya ditangani. 46 entri dibuang karena uraiannya
@@ -630,6 +647,7 @@ const INSHOKUHIN = [
   ['kerja', 'verb', '洗浄します', 'せんじょうします', 'senjoushimasu', 'Mencuci peralatan'],
   ['kerja', 'verb', '殺菌します', 'さっきんします', 'sakkinshimasu', 'Mensterilkan'],
   ['kerja', 'verb', '記録します', 'きろくします', 'kirokushimasu', 'Mencatat'],
+  ['kerja', 'verb', '検品します', 'けんぴんします', 'kenpinshimasu', 'Memeriksa produk'],
   // aman
   ['aman', 'noun', '異物混入', 'いぶつこんにゅう', 'ibutsukonnyuu', 'Kontaminasi benda asing'],
   ['aman', 'noun', '食中毒', 'しょくちゅうどく', 'shokuchuudoku', 'Keracunan makanan'],
@@ -645,6 +663,8 @@ const INSHOKUHIN = [
   ['aman', 'noun', '賞味期限', 'しょうみきげん', 'shoumikigen', 'Batas kualitas produk'],
   ['aman', 'noun', '消費期限', 'しょうひきげん', 'shouhikigen', 'Batas konsumsi'],
   ['aman', 'noun', 'ゴミ', 'ごみ', 'gomi', 'Sampah'],
+  ['aman', 'noun', '手指消毒', 'しゅしてきしょうどく', 'shushitekishoudoku', 'Desinfeksi tangan'],
+  ['aman', 'noun', '火傷', 'やけど', 'yakedo', 'Luka bakar'],
   // mutu
   ['mutu', 'noun', '品質管理', 'ひんしつかんり', 'hinshitsukanri', 'Kendali mutu'],
   ['mutu', 'noun', '規格', 'きかく', 'kikaku', 'Standar'],
@@ -657,6 +677,8 @@ const INSHOKUHIN = [
   ['mutu', 'noun', '改善', 'かいぜん', 'kaizen', 'Perbaikan'],
   ['mutu', 'noun', '整理整頓', 'せいりせいとん', 'seiriseiton', 'Rapi dan teratur (5S)'],
   ['mutu', 'noun', '作業標準', 'さぎょうひょうじゅん', 'sagyouhyoujun', 'Standar kerja'],
+  ['mutu', 'noun', '品質検査', 'ひんしつけんさ', 'hinshitsukensa', 'Pemeriksaan mutu'],
+  ['mutu', 'noun', '温度記録', 'おんどきろく', 'ondokiroku', 'Catatan suhu'],
   // kantor
   ['kantor', 'noun', '作業日報', 'さぎょうにっぽう', 'sagyounippou', 'Laporan harian'],
   ['kantor', 'noun', '製造記録', 'せいぞうきろく', 'seizoukiroku', 'Catatan produksi'],
@@ -669,6 +691,8 @@ const INSHOKUHIN = [
   ['kantor', 'noun', '朝礼', 'ちょうれい', 'chourei', 'Apersepsi pagi'],
   ['kantor', 'noun', '担当', 'たんとう', 'tantou', 'Penanggung jawab'],
   ['kantor', 'noun', '出荷伝票', 'しゅっかでんぴょう', 'shukkadenpyou', 'Surat jalan'],
+  ['kantor', 'noun', 'ロット番号', 'ろっとばんごう', 'rottobangou', 'Nomor lot'],
+  ['kantor', 'noun', '衛生チェック表', 'えいせいちぇっくひょう', 'eiseichekkuhyou', 'Lembar cek higienitas'],
   // ── Tambahan 2026-11-03: dari materi Kotoba LPK ASJ (7.PENGOLAHAN MAKANAN) ──
   // Diekstrak dari 5 PDF Kotoba/kanji bidang ini (bab 1–5). Bacaan dan arti
   // berasal dari materi itu sendiri, bukan terjemahan karangan. 51 entri yang
@@ -1580,6 +1604,7 @@ const KENSETSU = [
   ['kerja', 'verb', '均します', 'ならします', 'narashimasu', 'Meratakan'],
   ['kerja', 'verb', '結束します', 'けっそくします', 'kessokushimasu', 'Mengikat besi'],
   ['kerja', 'verb', '穴埋めします', 'あなうめします', 'anaumeshimasu', 'Menambal lubang'],
+  ['kerja', 'verb', '測定します', 'そくていします', 'sokuteishimasu', 'Mengukur'],
   // aman
   ['aman', 'noun', '墜落', 'ついらく', 'tsuiraku', 'Jatuh dari ketinggian'],
   ['aman', 'noun', '転落', 'てんらく', 'tenraku', 'Terjatuh'],
@@ -1686,6 +1711,8 @@ const KENSETSU = [
   ['kantor', 'noun', '引渡し', 'ひきわたし', 'hikiwatashi', 'Serah terima'],
   ['kantor', 'noun', '安全協議会', 'あんぜんきょうぎかい', 'anzenkyougikai', 'Rapat keselamatan kerja'],
   ['kantor', 'noun', '作業手順書', 'さぎょうてじゅんしょ', 'sagyoutejunsho', 'Prosedur kerja'],
+  ['kantor', 'noun', '施工記録', 'せこうきろく', 'sekoukiroku', 'Catatan pelaksanaan'],
+  ['kantor', 'noun', '安全確認票', 'あんぜんかくにんひょう', 'anzenkakuninhyou', 'Form konfirmasi keselamatan'],
   ['kantor', 'noun', '休憩', 'きゅうけい', 'kyuukei', 'Istirahat'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -1731,6 +1758,7 @@ const SEIZOU = [
   ['alat', 'noun', 'パレット', 'ぱれっと', 'paretto', 'Palet'],
   ['alat', 'noun', '結束バンド', 'けっそくばんど', 'kessokubando', 'Cable tie'],
   ['alat', 'noun', 'バーコードリーダー', 'ばーこーどりーだー', 'baakoodoriidaa', 'Pemindai barcode'],
+  ['alat', 'noun', '測定器', 'そくていき', 'sokuteiki', 'Alat ukur'],
   // kerja
   ['kerja', 'verb', '組み立てます', 'くみたてます', 'kumitatemasu', 'Merakit'],
   ['kerja', 'verb', '加工します', 'かこうします', 'kakoushimasu', 'Memproses'],
@@ -1770,6 +1798,8 @@ const SEIZOU = [
   ['kerja', 'verb', '棚入れします', 'たないれします', 'tanaireshimasu', 'Menyimpan ke rak'],
   ['kerja', 'verb', '在庫確認します', 'ざいこかくにんします', 'zaikokakuninshimasu', 'Mengecek stok'],
   ['kerja', 'verb', '異常を報告します', 'いじょうをほうこくします', 'ijouohoukokushimasu', 'Melaporkan kelainan'],
+  ['kerja', 'verb', '旋削します', 'せんさくします', 'sensakushimasu', 'Membubut'],
+  ['kerja', 'verb', '切削します', 'せっさくします', 'sessakushimasu', 'Memotong logam'],
   // aman
   ['aman', 'noun', '挟まれ', 'はさまれ', 'hasamare', 'Terjepit'],
   ['aman', 'noun', '巻き込まれ', 'まきこまれ', 'makikomare', 'Tersangkut mesin'],
@@ -1803,6 +1833,9 @@ const SEIZOU = [
   ['aman', 'noun', '切り傷', 'きずぐち', 'kizuguchi', 'Luka sayat'],
   ['aman', 'noun', '危険予知', 'きけんよち', 'kikenyochi', 'Prediksi bahaya'],
   ['aman', 'noun', '声掛け', 'こえがけ', 'koegake', 'Saling mengingatkan'],
+  ['aman', 'noun', '安全装置', 'あんぜんそうち', 'anzensouchi', 'Perangkat keselamatan'],
+  ['aman', 'noun', '運転停止', 'うんてんていし', 'untenteishi', 'Penghentian mesin'],
+  ['aman', 'noun', '油圧', 'ゆあつ', 'yuatsu', 'Tekanan hidrolik'],
   // mutu
   ['mutu', 'noun', '品質', 'ひんしつ', 'hinshitsu', 'Mutu'],
   ['mutu', 'noun', '不良', 'ふりょう', 'furyou', 'Cacat'],
@@ -1829,6 +1862,8 @@ const SEIZOU = [
   ['mutu', 'noun', '検査成績書', 'けんさせいせきしょ', 'kensaseisekisho', 'Sertifikat hasil inspeksi'],
   ['mutu', 'noun', '初物検査', 'はつものけんさ', 'hatsumonokensa', 'Inspeksi produk pertama'],
   ['mutu', 'noun', '限度見本', 'げんどみほん', 'gendomihon', 'Sampel batas'],
+  ['mutu', 'noun', '精度', 'せいど', 'seido', 'Presisi'],
+  ['mutu', 'noun', '不良品', 'ふりょうひん', 'furyouhin', 'Produk cacat'],
   // kantor
   ['kantor', 'noun', '朝礼', 'ちょうれい', 'chourei', 'Apersepsi pagi'],
   ['kantor', 'noun', '指示', 'しじ', 'shiji', 'Instruksi'],
@@ -1857,6 +1892,8 @@ const SEIZOU = [
   ['kantor', 'noun', '見積書', 'みつもりしょ', 'mitsumorisho', 'Surat penawaran'],
   ['kantor', 'noun', '取引先', 'とりひきさき', 'torihikisaki', 'Mitra bisnis'],
   ['kantor', 'noun', '品質会議', 'ひんしつかいぎ', 'hinshitsukaigi', 'Rapat mutu'],
+  ['kantor', 'noun', '工程表', 'こうていひょう', 'kouteihyou', 'Tabel proses'],
+  ['kantor', 'noun', '設備点検記録', 'せつびてんけんきろく', 'setsubitenkenkiroku', 'Catatan pemeriksaan peralatan'],
   ['kantor', 'noun', '交替', 'こうたい', 'koutai', 'Pergantian shift'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -1914,6 +1951,8 @@ const GAISHOKU = [
   ['alat', 'noun', '小麦粉', 'こむぎこ', 'komugiko', 'Tepung terigu'],
   ['alat', 'noun', '米', 'こめ', 'kome', 'Beras'],
   ['alat', 'noun', '卵', 'たまご', 'tamago', 'Telur'],
+  ['alat', 'noun', 'フライヤー', 'ふらいやー', 'furaiyaa', 'Penggorengan'],
+  ['alat', 'noun', 'グリル', 'ぐりる', 'guriru', 'Panggangan'],
   // kerja
   ['kerja', 'verb', '調理します', 'ちょうりします', 'chourishimasu', 'Memasak'],
   ['kerja', 'verb', '焼きます', 'やきます', 'yakimasu', 'Memanggang'],
@@ -1962,6 +2001,7 @@ const GAISHOKU = [
   ['kerja', 'verb', '料理を下げます', 'りょうりをさげます', 'ryouriosagemasu', 'Mengangkat hidangan'],
   ['kerja', 'verb', 'おかわりを勧めます', 'おかわりをすすめます', 'okawariosusumemasu', 'Menawarkan tambahan'],
   ['kerja', 'verb', '料理の説明をします', 'りょうりのせつめいをします', 'ryourinosetsumeioshimasu', 'Menjelaskan hidangan'],
+  ['kerja', 'verb', '接客します', 'せっきゃくします', 'sekkyakushimasu', 'Melayani tamu'],
   // aman
   ['aman', 'noun', '食中毒', 'しょくちゅうどく', 'shokuchuudoku', 'Keracunan makanan'],
   ['aman', 'noun', '異物混入', 'いぶつこんにゅう', 'ibutsukonnyuu', 'Benda asing di makanan'],
@@ -1990,6 +2030,8 @@ const GAISHOKU = [
   ['aman', 'noun', '検食', 'けんしょく', 'kenshoku', 'Uji cita rasa sebelum saji'],
   ['aman', 'noun', '手袋の交換', 'てぶくろのこうかん', 'tebukuronokoukan', 'Mengganti sarung tangan'],
   ['aman', 'noun', 'まな板の使い分け', 'まな板のつかいわけ', 'mananotsukaiwake', 'Memisahkan talenan'],
+  ['aman', 'noun', '衛生手洗い', 'えいせいてあらい', 'eiseitearai', 'Cuci tangan higienis'],
+  ['aman', 'noun', '火口', 'ひぐち', 'higuchi', 'Api kompor'],
   // mutu
   ['mutu', 'noun', '接客', 'せっきゃく', 'sekkyaku', 'Pelayanan tamu'],
   ['mutu', 'noun', 'おもてなし', 'おもてなし', 'omotenashi', 'Keramahan menyambut'],
@@ -2017,6 +2059,8 @@ const GAISHOKU = [
   ['mutu', 'noun', '提供スピード', 'ていきょうすぴーど', 'teikyousupiido', 'Kecepatan penyajian'],
   ['mutu', 'noun', 'リピート率', 'りぴーとりつ', 'ripiitoritsu', 'Tingkat tamu kembali'],
   ['mutu', 'noun', '料理の評価', 'りょうりのひょうか', 'ryourinohyouka', 'Penilaian hidangan'],
+  ['mutu', 'noun', '味付け', 'あじつけ', 'ajitsuke', 'Bumbu'],
+  ['mutu', 'noun', '鮮度', 'せんど', 'sendo', 'Kesegaran'],
   // kantor
   ['kantor', 'noun', '指示', 'しじ', 'shiji', 'Instruksi'],
   ['kantor', 'noun', '報告', 'ほうこく', 'houkoku', 'Laporan'],
@@ -2043,6 +2087,8 @@ const GAISHOKU = [
   ['kantor', 'noun', 'シフト表', 'しふとひょう', 'shifutohyou', 'Jadwal shift'],
   ['kantor', 'noun', '新人教育', 'しんじんきょういく', 'shinjinkyouiku', 'Pelatihan karyawan baru'],
   ['kantor', 'noun', '接客マニュアル', 'せっきゃくまにゅある', 'sekkyakumanyuaru', 'Panduan pelayanan'],
+  ['kantor', 'noun', 'オーダー伝票', 'おーだーでんぴょう', 'oodaadenpyou', 'Bon pesanan'],
+  ['kantor', 'noun', '在庫表', 'ざいこひょう', 'zaikohyou', 'Tabel persediaan'],
   ['kantor', 'noun', '目標', 'もくひょう', 'mokuhyou', 'Target'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2089,6 +2135,9 @@ const NOUGYOU = [
   ['alat', 'noun', '防虫ネット', 'ぼうちゅうねっと', 'bouchuunetto', 'Jaring anti-serangga'],
   ['alat', 'noun', '結束バンド', 'けっそくばんど', 'kessokubando', 'Cable tie'],
   ['alat', 'noun', '剪定バサミ', 'せんていばさみ', 'senteibasami', 'Gunting pangkas'],
+  ['alat', 'noun', '鋤', 'すき', 'suki', 'Cangkul'],
+  ['alat', 'noun', '農機', 'のうき', 'nouki', 'Mesin pertanian'],
+  ['alat', 'noun', '灌水ホース', 'かんすいほーす', 'kansuihoosu', 'Selang irigasi'],
   // kerja
   ['kerja', 'verb', '耕します', 'たがやします', 'tagayashimasu', 'Membajak tanah'],
   ['kerja', 'verb', '植えます', 'うえます', 'uemasu', 'Menanam'],
@@ -2162,6 +2211,8 @@ const NOUGYOU = [
   ['aman', 'noun', '肥料の保管', 'ひりょうのほかん', 'hiryounohokan', 'Penyimpanan pupuk'],
   ['aman', 'noun', '機械点検', 'きかいてんけん', 'kikaitenken', 'Pemeriksaan mesin'],
   ['aman', 'noun', '安全教育', 'あんぜんきょういく', 'anzenkyouiku', 'Pendidikan keselamatan'],
+  ['aman', 'noun', '作業服', 'さぎょうふく', 'sagyoufuku', 'Pakaian kerja'],
+  ['aman', 'noun', '機械事故', 'きかいじこ', 'kikaijiko', 'Kecelakaan mesin'],
   // mutu
   ['mutu', 'noun', '品質', 'ひんしつ', 'hinshitsu', 'Mutu'],
   ['mutu', 'noun', '鮮度', 'せんど', 'sendo', 'Kesegaran'],
@@ -2186,6 +2237,7 @@ const NOUGYOU = [
   ['mutu', 'noun', '市場価格', 'しじょうかかく', 'shijoukakaku', 'Harga pasar'],
   ['mutu', 'noun', '食味', 'しょくみ', 'shokumi', 'Rasa makanan'],
   ['mutu', 'noun', '検査', 'けんさ', 'kensa', 'Pemeriksaan'],
+  ['mutu', 'noun', '選果', 'せんか', 'senka', 'Sortasi buah'],
   // kantor
   ['kantor', 'noun', '農協', 'のうきょう', 'noukyou', 'Koperasi tani'],
   ['kantor', 'noun', '出荷伝票', 'しゅっかでんぴょう', 'shukkadenpyou', 'Surat jalan'],
@@ -2212,6 +2264,10 @@ const NOUGYOU = [
   ['kantor', 'noun', '収支', 'しゅうし', 'shuushi', 'Untung rugi'],
   ['kantor', 'noun', '生産計画', 'せいさんけいかく', 'seisankeikaku', 'Rencana produksi'],
   ['kantor', 'noun', '出荷量', 'しゅっかりょう', 'shukkaryou', 'Jumlah pengiriman'],
+  ['kantor', 'noun', '栽培記録', 'さいばいきろく', 'saibaikiroku', 'Catatan budidaya'],
+  ['kantor', 'noun', '農薬使用簿', 'のうやくしようぼ', 'nouyakushiyoubo', 'Buku pemakaian pestisida'],
+  ['kantor', 'noun', '出荷票', 'しゅっかひょう', 'shukkahyou', 'Tiket pengiriman'],
+  ['kantor', 'noun', '作業日誌', 'さぎょうにっし', 'sagyounisshi', 'Jurnal kerja'],
   ['kantor', 'noun', '天気予報', 'てんきよほう', 'tenkiyohou', 'Prakiraan cuaca'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2259,6 +2315,9 @@ const GYOGYOU = [
   ['alat', 'noun', '計量器', 'けいりょうき', 'keiryouki', 'Alat timbang'],
   ['alat', 'noun', 'まな板', 'まないた', 'manaita', 'Talenan'],
   ['alat', 'noun', 'ゴム手袋', 'ごむてぶくろ', 'gomutebukuro', 'Sarung tangan karet'],
+  ['alat', 'noun', '漁網', 'ぎょうもう', 'gyoumou', 'Jaring ikan'],
+  ['alat', 'noun', '浮子', 'うき', 'uki', 'Pelampung'],
+  ['alat', 'noun', '巻き上げ機', 'まきあげき', 'makiageki', 'Mesin pengangkat'],
   // kerja
   ['kerja', 'verb', '出港します', 'しゅっこうします', 'shukkoushimasu', 'Berangkat dari pelabuhan'],
   ['kerja', 'verb', '帰港します', 'きこうします', 'kikoushimasu', 'Kembali ke pelabuhan'],
@@ -2313,6 +2372,8 @@ const GYOGYOU = [
   ['kerja', 'verb', '網を干します', 'あみをほします', 'amiohoshimasu', 'Menjemur jaring'],
   ['kerja', 'verb', 'ロープを結びます', 'ろーぷをむすびます', 'roopuomusubimasu', 'Mengikat tali'],
   ['kerja', 'verb', '船を掃除します', 'ふねをそうじします', 'funeosoujishimasu', 'Membersihkan kapal'],
+  ['kerja', 'verb', '投網します', 'とうもうします', 'toumoushimasu', 'Menebar jaring'],
+  ['kerja', 'verb', '冷凍します', 'れいとうします', 'reitoushimasu', 'Membekukan'],
   // aman
   ['aman', 'noun', '救命胴衣', 'きゅうめいどうい', 'kyuumeidoui', 'Pelampung badan'],
   ['aman', 'noun', '転落', 'てんらく', 'tenraku', 'Terjatuh ke laut'],
@@ -2346,6 +2407,10 @@ const GYOGYOU = [
   ['aman', 'noun', '気象確認', 'きしょうかくにん', 'kishoukakunin', 'Memastikan cuaca'],
   ['aman', 'noun', '救命訓練', 'きゅうめいくんれん', 'kyuumeikunren', 'Latihan penyelamatan'],
   ['aman', 'noun', '火災予防', 'かさいよぼう', 'kasaiyobou', 'Pencegahan kebakaran'],
+  ['aman', 'noun', '救命具', 'きゅうめいぐ', 'kyuumeigu', 'Alat penyelamat'],
+  ['aman', 'noun', '荒波', 'あらなみ', 'aranami', 'Ombak besar'],
+  ['aman', 'noun', '乗船', 'じょうせん', 'jousen', 'Naik kapal'],
+  ['aman', 'noun', '酸素欠乏', 'さんそけつぼう', 'sansoketsubou', 'Kekurangan oksigen'],
   // mutu
   ['mutu', 'noun', '鮮度', 'せんど', 'sendo', 'Kesegaran'],
   ['mutu', 'noun', '品質', 'ひんしつ', 'hinshitsu', 'Mutu'],
@@ -2376,6 +2441,9 @@ const GYOGYOU = [
   ['mutu', 'noun', '寄生虫検査', 'きせいちゅうけんさ', 'kiseichuukensa', 'Pemeriksaan parasit'],
   ['mutu', 'noun', '温度記録', 'おんどきろく', 'ondokiroku', 'Catatan suhu'],
   ['mutu', 'noun', '出荷ロット', 'しゅっかろっと', 'shukkarotto', 'Lot pengiriman'],
+  ['mutu', 'noun', '鮮度保持', 'せんどほじ', 'sendohoji', 'Menjaga kesegaran'],
+  ['mutu', 'noun', '漁獲量', 'ぎょかつりょう', 'gyokatsuryou', 'Jumlah tangkapan'],
+  ['mutu', 'noun', '氷温', 'ひょうおん', 'hyouon', 'Suhu es'],
   // kantor
   ['kantor', 'noun', '船長', 'せんちょう', 'senchou', 'Kapten kapal'],
   ['kantor', 'noun', '乗組員', 'のりくみいん', 'norikumiin', 'Awak kapal'],
@@ -2401,6 +2469,10 @@ const GYOGYOU = [
   ['kantor', 'noun', '乗組員名簿', 'のりくみいんめいぼ', 'norikumiinmeibo', 'Daftar awak kapal'],
   ['kantor', 'noun', '安全講習', 'あんぜんこうしゅう', 'anzenkoushuu', 'Pelatihan keselamatan'],
   ['kantor', 'noun', '漁獲量', 'ぎょかくりょう', 'gyokakuryou', 'Jumlah tangkapan'],
+  ['kantor', 'noun', '漁獲記録', 'ぎょかつきろく', 'gyokatsukiroku', 'Catatan tangkapan'],
+  ['kantor', 'noun', '航海日誌', 'こうかいにっし', 'koukainisshi', 'Log kapal'],
+  ['kantor', 'noun', '水揚げ票', 'みずあげひょう', 'mizuagehyou', 'Tiket bongkar muat'],
+  ['kantor', 'noun', '冷凍温度記録', 'れいとうおんどきろく', 'reitouondokiroku', 'Catatan suhu pembekuan'],
   ['kantor', 'noun', '保険', 'ほけん', 'hoken', 'Asuransi'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2454,6 +2526,7 @@ const SHUKUHAKU = [
   ['alat', 'noun', 'ドアロック', 'どあろっく', 'doarokku', 'Kunci pintu'],
   ['alat', 'noun', 'インターホン', 'いんたーほん', 'intaahon', 'Interkom'],
   ['alat', 'noun', '電気ケトル', 'でんきけとる', 'denkiketoru', 'Ketel listrik'],
+  ['alat', 'noun', 'リネン', 'りねん', 'rinen', 'Linen'],
   // kerja
   ['kerja', 'verb', '案内します', 'あんないします', 'annaishimasu', 'Memandu tamu'],
   ['kerja', 'verb', '清掃します', 'せいそうします', 'seisoushimasu', 'Membersihkan kamar'],
@@ -2505,6 +2578,10 @@ const SHUKUHAKU = [
   ['kerja', 'verb', '延泊を受けます', 'えんぱくをうけます', 'enpakuoukemasu', 'Menerima perpanjangan'],
   ['kerja', 'verb', '部屋を変更します', 'へやをへんこうします', 'heyaohenkoushimasu', 'Mengganti kamar'],
   ['kerja', 'verb', '朝食券を渡します', 'ちょうしょくけんをわたします', 'choushokukenowatashimasu', 'Menyerahkan voucher sarapan'],
+  ['kerja', 'verb', '整頓します', 'せいとんします', 'seitonshimasu', 'Merapikan'],
+  ['kerja', 'verb', 'チェックインします', 'ちぇっくいんします', 'chekkuinshimasu', 'Proses check-in'],
+  ['kerja', 'verb', 'ベッドメイクします', 'べっどめいくします', 'beddomeikushimasu', 'Membuat tempat tidur'],
+  ['kerja', 'verb', '接客します', 'せっきゃくします', 'sekkyakushimasu', 'Melayani tamu'],
   // aman
   ['aman', 'noun', '火災', 'かさい', 'kasai', 'Kebakaran'],
   ['aman', 'noun', '避難経路', 'ひなんけいろ', 'hinankeiro', 'Jalur evakuasi'],
@@ -2538,6 +2615,9 @@ const SHUKUHAKU = [
   ['aman', 'noun', '施錠確認', 'せじょうかくにん', 'sejoukakunin', 'Memastikan terkunci'],
   ['aman', 'noun', '火気点検', 'かきてんけん', 'kakitenken', 'Pemeriksaan sumber api'],
   ['aman', 'noun', '避難案内', 'ひなんあんない', 'hinanannai', 'Panduan evakuasi'],
+  ['aman', 'noun', '防災設備', 'ぼうさいせつび', 'bousaisetsubi', 'Peralatan mitigasi bencana'],
+  ['aman', 'noun', '火災報知器', 'かさいほうちき', 'kasaihouchiki', 'Alarm kebakaran'],
+  ['aman', 'noun', '廊下', 'ろうか', 'rouka', 'Koridor'],
   // mutu
   ['mutu', 'noun', '接客', 'せっきゃく', 'sekkyaku', 'Pelayanan tamu'],
   ['mutu', 'noun', 'おもてなし', 'おもてなし', 'omotenashi', 'Keramahan menyambut'],
@@ -2565,6 +2645,8 @@ const SHUKUHAKU = [
   ['mutu', 'noun', '客室点検', 'きゃくしつてんけん', 'kyakushitsutenken', 'Pemeriksaan kamar'],
   ['mutu', 'noun', '備品充足率', 'びひんじゅうそくりつ', 'bihinjuusokuritsu', 'Kelengkapan perlengkapan'],
   ['mutu', 'noun', '苦情内容', 'くじょうないよう', 'kujounaiyou', 'Isi keluhan'],
+  ['mutu', 'noun', '室温', 'しつおん', 'shitsuon', 'Suhu ruangan'],
+  ['mutu', 'noun', '苦情処理', 'くじょうしょり', 'kujoushori', 'Penanganan keluhan'],
   // kantor
   ['kantor', 'noun', '支配人', 'しはいにん', 'shihainin', 'Manajer hotel'],
   ['kantor', 'noun', 'スタッフ', 'すたっふ', 'sutaffu', 'Staf'],
@@ -2594,6 +2676,10 @@ const SHUKUHAKU = [
   ['kantor', 'noun', '予約状況', 'よやくじょうきょう', 'yoyakujoukyou', 'Status reservasi'],
   ['kantor', 'noun', '部屋割表', 'へやわりひょう', 'heyawarihyou', 'Tabel pembagian kamar'],
   ['kantor', 'noun', '朝食会場', 'ちょうしょくかいじょう', 'choushokukaijou', 'Ruang sarapan'],
+  ['kantor', 'noun', '客室点検表', 'きゃくしつてんけんひょう', 'kyakushitsutenkenhyou', 'Lembar cek kamar'],
+  ['kantor', 'noun', '予約台帳', 'よやくだいちょう', 'yoyakudaichou', 'Buku reservasi'],
+  ['kantor', 'noun', '引継ぎノート', 'ひきつぎのーと', 'hikitsuginooto', 'Catatan serah terima'],
+  ['kantor', 'noun', '清掃スケジュール', 'せいそうすけじゅーる', 'seisousukejuuru', 'Jadwal pembersihan'],
   ['kantor', 'noun', 'クレーム', 'くれーむ', 'kureemu', 'Keluhan tamu'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2648,6 +2734,7 @@ const SEIBI = [
   ['alat', 'noun', 'ワッシャー', 'わっしゃー', 'wasshaa', 'Ring'],
   ['alat', 'noun', 'ベアリング', 'べありんぐ', 'bearingu', 'Bearing'],
   ['alat', 'noun', 'ガスケット', 'がすけっと', 'gasuketto', 'Paking'],
+  ['alat', 'noun', '検査機器', 'けんさきき', 'kensakiki', 'Peralatan uji'],
   // kerja
   ['kerja', 'verb', '点検します', 'てんけんします', 'tenkenshimasu', 'Memeriksa'],
   ['kerja', 'verb', '交換します', 'こうかんします', 'koukanshimasu', 'Mengganti'],
@@ -2723,6 +2810,7 @@ const SEIBI = [
   ['aman', 'noun', '保護メガネ', 'ほごめがね', 'hogomegane', 'Kacamata pelindung'],
   ['aman', 'noun', '消火器', 'しょうかき', 'shoukaki', 'Alat pemadam api'],
   ['aman', 'noun', '安全教育', 'あんぜんきょういく', 'anzenkyouiku', 'Pendidikan keselamatan'],
+  ['aman', 'noun', '高圧洗浄', 'こうあつせんじょう', 'kouatsusenjou', 'Pencucian bertekanan tinggi'],
   // mutu
   ['mutu', 'noun', '整備記録', 'せいびきろく', 'seibikiroku', 'Catatan perawatan'],
   ['mutu', 'noun', '車検', 'しゃけん', 'shaken', 'Uji kendaraan (shaken)'],
@@ -2746,6 +2834,9 @@ const SEIBI = [
   ['mutu', 'noun', '再整備', 'さいせいび', 'saiseibi', 'Servis ulang'],
   ['mutu', 'noun', '点検簿', 'てんけんぼ', 'tenkenbo', 'Buku pemeriksaan'],
   ['mutu', 'noun', '作業標準', 'さぎょうひょうじゅん', 'sagyouhyoujun', 'Standar kerja'],
+  ['mutu', 'noun', 'トルク', 'とるく', 'toruku', 'Torsi'],
+  ['mutu', 'noun', '摩耗', 'まもう', 'mamou', 'Keausan'],
+  ['mutu', 'noun', '適合', 'てきごう', 'tekigou', 'Kesesuaian'],
   // kantor
   ['kantor', 'noun', '受付', 'うけつけ', 'uketsuke', 'Penerimaan pelanggan'],
   ['kantor', 'noun', '作業指示書', 'さぎょうしじしょ', 'sagyoushijisho', 'Perintah kerja'],
@@ -2766,6 +2857,9 @@ const SEIBI = [
   ['kantor', 'noun', '車両引き渡し', 'しゃりょうひきわたし', 'sharyouhikiwatashi', 'Serah terima kendaraan'],
   ['kantor', 'noun', '車両履歴', 'しゃりょうりれき', 'sharyourireki', 'Riwayat kendaraan'],
   ['kantor', 'noun', '顧客対応', 'こきゃくたいおう', 'kokyakutaiou', 'Penanganan pelanggan'],
+  ['kantor', 'noun', '整備記録簿', 'せいびきろくぼ', 'seibikirokubo', 'Buku catatan servis'],
+  ['kantor', 'noun', '点検票', 'てんけんひょう', 'tenkenhyou', 'Lembar pemeriksaan'],
+  ['kantor', 'noun', '部品注文書', 'ぶひんちゅうもんしょ', 'buhinchuumonsho', 'Pesanan suku cadang'],
   ['kantor', 'noun', '研修', 'けんしゅう', 'kenshuu', 'Pelatihan'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2805,6 +2899,10 @@ const KOUKUU = [
   ['alat', 'noun', 'フォークリフト', 'ふぉーくりふと', 'fookurifuto', 'Forklift'],
   ['alat', 'noun', 'パレットローダー', 'ぱれっとろーだー', 'parettoroodaa', 'Loader palet'],
   ['alat', 'noun', 'トーイングトラクター', 'とーいんぐとらくたー', 'tooingutorakutaa', 'Traktor penarik'],
+  ['alat', 'noun', '牽引車', 'けんいんしゃ', 'keninsha', 'Traktor penarik pesawat'],
+  ['alat', 'noun', '手荷物車', 'てにもつしゃ', 'tenimotsusha', 'Gerobak bagasi'],
+  ['alat', 'noun', '誘導棒', 'ゆうどうぼう', 'yuudoubou', 'Tongkat pemandu'],
+  ['alat', 'noun', '階段車', 'かいだんしゃ', 'kaidansha', 'Tangga mobil'],
   // kerja
   ['kerja', 'verb', '誘導します', 'ゆうどうします', 'yuudoushimasu', 'Memandu pesawat'],
   ['kerja', 'verb', '積み込みます', 'つみこみます', 'tsumikomimasu', 'Memuat ke pesawat'],
@@ -2847,6 +2945,8 @@ const KOUKUU = [
   ['kerja', 'verb', 'ドアを閉めます', 'どあをしめます', 'doaoshimemasu', 'Menutup pintu'],
   ['kerja', 'verb', '点検を記録します', 'てんけんをきろくします', 'tenkenokirokushimasu', 'Mencatat pemeriksaan'],
   ['kerja', 'verb', '異常を報告します', 'いじょうをほうこくします', 'ijouohoukokushimasu', 'Melaporkan kelainan'],
+  ['kerja', 'verb', '積み込みします', 'つみこみします', 'tsumikomishimasu', 'Memuat'],
+  ['kerja', 'verb', '荷降ろしします', 'におろしします', 'nioroshishimasu', 'Membongkar muat'],
   // aman
   ['aman', 'noun', '滑走路', 'かっそうろ', 'kassouro', 'Landasan pacu'],
   ['aman', 'noun', '誘導路', 'ゆうどうろ', 'yuudouro', 'Taxiway'],
@@ -2883,6 +2983,8 @@ const KOUKUU = [
   ['aman', 'noun', '安全靴', 'あんぜんぐつ', 'anzengutsu', 'Sepatu safety'],
   ['aman', 'noun', '反射チョッキ', 'はんしゃちょっき', 'hanshachokki', 'Rompi reflektif'],
   ['aman', 'noun', '保護手袋', 'ほごてぶくろ', 'hogotebukuro', 'Sarung tangan pelindung'],
+  ['aman', 'noun', '動翼', 'どうよく', 'douyoku', 'Permukaan kendali'],
+  ['aman', 'noun', '爆発物', 'ばくはつぶつ', 'bakuhatsubutsu', 'Bahan peledak'],
   // mutu
   ['mutu', 'noun', '定時性', 'ていじせい', 'teijisei', 'Ketepatan waktu'],
   ['mutu', 'noun', '遅延', 'ちえん', 'chien', 'Keterlambatan'],
@@ -2908,6 +3010,9 @@ const KOUKUU = [
   ['mutu', 'noun', '顧客満足', 'こきゃくまんぞく', 'kokyakumanzoku', 'Kepuasan pelanggan'],
   ['mutu', 'noun', 'クレーム件数', 'くれーむけんすう', 'kureemukensuu', 'Jumlah komplain'],
   ['mutu', 'noun', '検査合格率', 'けんさごうかくりつ', 'kensagoukakuritsu', 'Rasio lolos inspeksi'],
+  ['mutu', 'noun', '搭載重量', 'とうさいじゅうりょう', 'tousaijuuryou', 'Berat muatan'],
+  ['mutu', 'noun', '重心', 'じゅうしん', 'juushin', 'Titik berat'],
+  ['mutu', 'noun', '確認作業', 'かくにんさぎょう', 'kakuninsagyou', 'Pekerjaan verifikasi'],
   // kantor
   ['kantor', 'noun', '運航', 'うんこう', 'unkou', 'Operasi penerbangan'],
   ['kantor', 'noun', '便名', 'びんめい', 'binmei', 'Nomor penerbangan'],
@@ -2936,6 +3041,10 @@ const KOUKUU = [
   ['kantor', 'noun', 'シフト表', 'しふとひょう', 'shifutohyou', 'Jadwal shift'],
   ['kantor', 'noun', '安全教育', 'あんぜんきょういく', 'anzenkyouiku', 'Pendidikan keselamatan'],
   ['kantor', 'noun', '資格証明', 'しかくしょうめい', 'shikakushoumei', 'Bukti kualifikasi'],
+  ['kantor', 'noun', '搭載表', 'とうさいひょう', 'tousaihyou', 'Tabel muatan'],
+  ['kantor', 'noun', '貨物伝票', 'かもつでんぴょう', 'kamotsudenpyou', 'Surat jalan kargo'],
+  ['kantor', 'noun', '点検サイン', 'てんけんさいん', 'tenkensain', 'Tanda tangan pemeriksaan'],
+  ['kantor', 'noun', '運航日誌', 'うんこうにっし', 'unkounisshi', 'Log operasi'],
   ['kantor', 'noun', '免許', 'めんきょ', 'menkyo', 'Lisensi'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -2982,6 +3091,8 @@ const UNSOU = [
   ['alat', 'noun', 'クッション材', 'くっしょんざい', 'kusshonzai', 'Bahan peredam'],
   ['alat', 'noun', 'ハンドリフト', 'はんどりふと', 'handorifuto', 'Hand lift'],
   ['alat', 'noun', '保冷ボックス', 'ほれいぼっくす', 'horeibokkusu', 'Kotak pendingin'],
+  ['alat', 'noun', '固定ベルト', 'こていべると', 'koteiberuto', 'Tali pengikat'],
+  ['alat', 'noun', 'テールランプ', 'てーるらんぷ', 'teeruranpu', 'Lampu belakang'],
   // kerja
   ['kerja', 'verb', '運行します', 'うんこうします', 'unkoushimasu', 'Mengoperasikan kendaraan'],
   ['kerja', 'verb', '点検します', 'てんけんします', 'tenkenshimasu', 'Memeriksa kendaraan'],
@@ -3031,6 +3142,9 @@ const UNSOU = [
   ['kerja', 'verb', '灯火を点検します', 'とうかをてんけんします', 'toukaotenkenshimasu', 'Memeriksa lampu'],
   ['kerja', 'verb', '積み残しを確認します', 'つみのこしをかくにんします', 'tsuminokoshiokakuninshimasu', 'Memastikan tidak ada sisa'],
   ['kerja', 'verb', '帰社します', 'きしゃします', 'kishashimasu', 'Kembali ke kantor'],
+  ['kerja', 'verb', '積載します', 'せきさいします', 'sekisaishimasu', 'Memuat barang'],
+  ['kerja', 'verb', '運転します', 'うんてんします', 'untenshimasu', 'Mengemudi'],
+  ['kerja', 'verb', '検量します', 'けんりょうします', 'kenryoushimasu', 'Menimbang'],
   // aman
   ['aman', 'noun', '安全運転', 'あんぜんうんてん', 'anzenunten', 'Mengemudi aman'],
   ['aman', 'noun', '車間距離', 'しゃかんきょり', 'shakankyori', 'Jarak aman antar-kendaraan'],
@@ -3070,6 +3184,8 @@ const UNSOU = [
   ['aman', 'noun', '疲労管理', 'ひろうかんり', 'hiroukanri', 'Pengelolaan kelelahan'],
   ['aman', 'noun', '健康管理', 'けんこうかんり', 'kenkoukanri', 'Pengelolaan kesehatan'],
   ['aman', 'noun', '睡眠不足', 'すいみんぶそく', 'suiminbusoku', 'Kurang tidur'],
+  ['aman', 'noun', '速度制限', 'そくどせいげん', 'sokudoseigen', 'Batas kecepatan'],
+  ['aman', 'noun', '休憩', 'きゅうけい', 'kyuukei', 'Istirahat'],
   // mutu
   ['mutu', 'noun', '定時配送', 'ていじはいそう', 'teijihaisou', 'Pengiriman tepat waktu'],
   ['mutu', 'noun', '納期', 'のうき', 'nouki', 'Tenggat penyerahan'],
@@ -3097,6 +3213,9 @@ const UNSOU = [
   ['mutu', 'noun', '温度記録', 'おんどきろく', 'ondokiroku', 'Catatan suhu'],
   ['mutu', 'noun', '車両稼働率', 'しゃりょうかどうりつ', 'sharyoukadouritsu', 'Tingkat utilisasi kendaraan'],
   ['mutu', 'noun', '輸送コスト', 'ゆそうこすと', 'yusoukosuto', 'Biaya angkut'],
+  ['mutu', 'noun', '荷傷み', 'にいたみ', 'niitami', 'Kerusakan muatan'],
+  ['mutu', 'noun', '配達時間', 'はいたつじかん', 'haitatsujikan', 'Waktu pengiriman'],
+  ['mutu', 'noun', '燃料', 'ねんりょう', 'nenryou', 'Bahan bakar'],
   // kantor
   ['kantor', 'noun', '運行管理者', 'うんこうかんりしゃ', 'unkoukanrisha', 'Manajer operasi armada'],
   ['kantor', 'noun', '営業所', 'えいぎょうしょ', 'eigyousho', 'Kantor cabang'],
@@ -3124,6 +3243,9 @@ const UNSOU = [
   ['kantor', 'noun', '安全運転管理者', 'あんぜんうんてんかんりしゃ', 'anzenuntenkanrisha', 'Pengelola keselamatan berkendara'],
   ['kantor', 'noun', '点検整備記録', 'てんけんせいびきろく', 'tenkenseibikiroku', 'Catatan pemeriksaan dan servis'],
   ['kantor', 'noun', '顧客対応', 'こきゃくたいおう', 'kokyakutaiou', 'Penanganan pelanggan'],
+  ['kantor', 'noun', '配送伝票', 'はいそうでんぴょう', 'haisoudenpyou', 'Surat jalan pengiriman'],
+  ['kantor', 'noun', '点検記録', 'てんけんきろく', 'tenkenkiroku', 'Catatan pemeriksaan'],
+  ['kantor', 'noun', '運転日誌', 'うんてんにっし', 'untennisshi', 'Log pengemudi'],
   ['kantor', 'noun', '研修', 'けんしゅう', 'kenshuu', 'Pelatihan'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -3172,6 +3294,7 @@ const TETSUDOU = [
   ['alat', 'noun', '脱線防止ガード', 'だっせんぼうしがーど', 'dassenboushigaado', 'Penahan anti-anjlok'],
   ['alat', 'noun', '軌道検測車', 'きどうけんそくしゃ', 'kidoukensokusha', 'Kendaraan ukur jalur'],
   ['alat', 'noun', '点検ハンマー', 'てんけんはんまー', 'tenkenhanmaa', 'Palu pemeriksa rel'],
+  ['alat', 'noun', '車輪', 'しゃりん', 'sharin', 'Roda kereta'],
   // kerja
   ['kerja', 'verb', '運転します', 'うんてんします', 'untenshimasu', 'Mengemudikan kereta'],
   ['kerja', 'verb', '点検します', 'てんけんします', 'tenkenshimasu', 'Memeriksa'],
@@ -3213,6 +3336,7 @@ const TETSUDOU = [
   ['kerja', 'verb', '扉を開けます', 'とびらをあけます', 'tobiraoakemasu', 'Membuka pintu'],
   ['kerja', 'verb', '車内放送をします', 'しゃないほうそうをします', 'shanaihousouoshimasu', 'Mengumumkan di dalam kereta'],
   ['kerja', 'verb', '忘れ物を回収します', 'わすれものをかいしゅうします', 'wasuremonookaishuushimasu', 'Mengumpulkan barang tertinggal'],
+  ['kerja', 'verb', '保守します', 'ほしゅします', 'hoshushimasu', 'Perawatan'],
   // aman
   ['aman', 'noun', '線路内立入', 'せんろないたちいり', 'senronaitachiiri', 'Masuk area rel'],
   ['aman', 'noun', '触車', 'しょくしゃ', 'shokusha', 'Terserempet kereta'],
@@ -3243,6 +3367,7 @@ const TETSUDOU = [
   ['aman', 'noun', '感電防止', 'かんでんぼうし', 'kandenboushi', 'Pencegahan sengatan listrik'],
   ['aman', 'noun', '高所作業', 'こうしょさぎょう', 'koushosagyou', 'Kerja di ketinggian'],
   ['aman', 'noun', '夜間作業', 'やかんさぎょう', 'yakansagyou', 'Kerja malam'],
+  ['aman', 'noun', '非常停止', 'ひじょうていし', 'hijouteishi', 'Penghentian darurat'],
   // mutu
   ['mutu', 'noun', '定時運行', 'ていじうんこう', 'teijiunkou', 'Operasi tepat waktu'],
   ['mutu', 'noun', '遅延', 'ちえん', 'chien', 'Keterlambatan'],
@@ -3264,6 +3389,9 @@ const TETSUDOU = [
   ['mutu', 'noun', '接客品質', 'せっきゃくひんしつ', 'sekkyakuhinshitsu', 'Mutu pelayanan'],
   ['mutu', 'noun', '苦情対応', 'くじょうたいおう', 'kujoutaiou', 'Penanganan keluhan'],
   ['mutu', 'noun', '事故件数', 'じこけんすう', 'jikokensuu', 'Jumlah kecelakaan'],
+  ['mutu', 'noun', '軌間', 'きかん', 'kikan', 'Lebar rel'],
+  ['mutu', 'noun', '定時運転', 'じょうじうんてん', 'joujiunten', 'Operasi tepat waktu'],
+  ['mutu', 'noun', '保守基準', 'ほしゅきじゅん', 'hoshukijun', 'Standar perawatan'],
   // kantor
   ['kantor', 'noun', '駅長', 'えきちょう', 'ekichou', 'Kepala stasiun'],
   ['kantor', 'noun', '指令', 'しれい', 'shirei', 'Komando pusat'],
@@ -3294,6 +3422,8 @@ const TETSUDOU = [
   ['kantor', 'noun', '運転日報', 'うんてんにっぽう', 'untennippou', 'Laporan harian masinis'],
   ['kantor', 'noun', '安全教育', 'あんぜんきょういく', 'anzenkyouiku', 'Pendidikan keselamatan'],
   ['kantor', 'noun', '資格更新', 'しかくこうしん', 'shikakukoushin', 'Perpanjangan sertifikasi'],
+  ['kantor', 'noun', '運行日誌', 'うんこうにっし', 'unkounisshi', 'Log operasi'],
+  ['kantor', 'noun', '保安報告', 'ほあんほうこく', 'hoanhoukoku', 'Laporan keamanan'],
   ['kantor', 'noun', '資格', 'しかく', 'shikaku', 'Kualifikasi'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -3338,6 +3468,7 @@ const RINGYOU = [
   ['alat', 'noun', '楔', 'くさび', 'kusabi', 'Baji'],
   ['alat', 'noun', '地形図', 'ちけいず', 'chikeizu', 'Peta topografi'],
   ['alat', 'noun', '測量テープ', 'そくりょうてーぷ', 'sokuryouteepu', 'Pita ukur'],
+  ['alat', 'noun', 'チェーンソー', 'ちぇーんそー', 'cheensoo', 'Gergaji mesin'],
   // kerja
   ['kerja', 'verb', '伐採します', 'ばっさいします', 'bassaishimasu', 'Menebang'],
   ['kerja', 'verb', '伐倒します', 'ばっとうします', 'battoushimasu', 'Menumbangkan pohon'],
@@ -3378,6 +3509,8 @@ const RINGYOU = [
   ['kerja', 'verb', '運搬します', 'うんぱんします', 'unpanshimasu', 'Mengangkut kayu'],
   ['kerja', 'verb', '下刈りします', 'したがりします', 'shitagarishimasu', 'Menyiangi bawah tegakan'],
   ['kerja', 'verb', '植え付けします', 'うえつけします', 'uetsukeshimasu', 'Menanam bibit'],
+  ['kerja', 'verb', '枝打ちします', 'えだうちします', 'edauchishimasu', 'Memangkas cabang'],
+  ['kerja', 'verb', '玉切りします', 'たまきりします', 'tamakirishimasu', 'Memotong batang'],
   // aman
   ['aman', 'noun', '伐倒方向', 'ばっとうほうこう', 'battouhoukou', 'Arah rebah pohon'],
   ['aman', 'noun', '掛かり木', 'かかりぎ', 'kakarigi', 'Pohon tersangkut'],
@@ -3411,6 +3544,9 @@ const RINGYOU = [
   ['aman', 'noun', '単独作業禁止', 'たんどくさぎょうきんし', 'tandokusagyoukinshi', 'Larangan kerja sendirian'],
   ['aman', 'noun', '斜面作業', 'しゃめんさぎょう', 'shamensagyou', 'Kerja di lereng'],
   ['aman', 'noun', 'かかり木処理', 'かかりぎしょり', 'kakarigishori', 'Penanganan kayu tersangkut'],
+  ['aman', 'noun', '安全帽', 'あんぜんぼう', 'anzenbou', 'Helm safety'],
+  ['aman', 'noun', '転倒木', 'てんとうぼく', 'tentouboku', 'Pohon tumbang'],
+  ['aman', 'noun', '作業区域', 'さぎょうくいき', 'sagyoukuiki', 'Area kerja'],
   // mutu
   ['mutu', 'noun', '材積', 'ざいせき', 'zaiseki', 'Volume kayu'],
   ['mutu', 'noun', '品質', 'ひんしつ', 'hinshitsu', 'Mutu'],
@@ -3437,6 +3573,8 @@ const RINGYOU = [
   ['mutu', 'noun', '節の検査', 'ふしのけんさ', 'fushinokensa', 'Pemeriksaan mata kayu'],
   ['mutu', 'noun', '出材率', 'しゅつざいりつ', 'shutsuzairitsu', 'Rasio hasil kayu'],
   ['mutu', 'noun', '造林成活率', 'ぞうりんせいかつりつ', 'zourinseikatsuritsu', 'Tingkat hidup tanaman'],
+  ['mutu', 'noun', '材積', 'さいせき', 'saiseki', 'Volume kayu'],
+  ['mutu', 'noun', '樹種', 'じゅしゅ', 'jushu', 'Jenis pohon'],
   // kantor
   ['kantor', 'noun', '林道', 'りんどう', 'rindou', 'Jalan hutan'],
   ['kantor', 'noun', '事業体', 'じぎょうたい', 'jigyoutai', 'Badan usaha'],
@@ -3461,6 +3599,8 @@ const RINGYOU = [
   ['kantor', 'noun', '作業日誌', 'さぎょうにっし', 'sagyounisshi', 'Jurnal kerja harian'],
   ['kantor', 'noun', '安全衛生記録', 'あんぜんえいせいきろく', 'anzeneiseikiroku', 'Catatan K3'],
   ['kantor', 'noun', '補助金申請', 'ほじょきんしんせい', 'hojokinshinsei', 'Pengajuan subsidi'],
+  ['kantor', 'noun', '森林台帳', 'しんりんだいちょう', 'shinrindaichou', 'Registrasi hutan'],
+  ['kantor', 'noun', '出材記録', 'しゅつざいきろく', 'shutsuzaikiroku', 'Catatan hasil kayu'],
   ['kantor', 'noun', '資格', 'しかく', 'shikaku', 'Kualifikasi'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -3514,6 +3654,7 @@ const MOKUZAI = [
   ['alat', 'noun', 'スプレーガン', 'すぷれーがん', 'supureegan', 'Spray gun'],
   ['alat', 'noun', '乾燥庫', 'かんそうこ', 'kansouko', 'Ruang pengering'],
   ['alat', 'noun', 'グラインダー', 'ぐらいんだー', 'guraindaa', 'Gerinda'],
+  ['alat', 'noun', '製材機', 'せいざいき', 'seizaiki', 'Mesin gergaji kayu'],
   // kerja
   ['kerja', 'verb', '製材します', 'せいざいします', 'seizaishimasu', 'Menggergaji kayu'],
   ['kerja', 'verb', '切ります', 'きります', 'kirimasu', 'Memotong'],
@@ -3593,6 +3734,9 @@ const MOKUZAI = [
   ['aman', 'noun', '機械の清掃', 'きかいのせいそう', 'kikainoseisou', 'Membersihkan mesin'],
   ['aman', 'noun', '非常停止', 'ひじょうていし', 'hijouteishi', 'Penghentian darurat'],
   ['aman', 'noun', '安全作業手順', 'あんぜんさぎょうてじゅん', 'anzensagyoutejun', 'Prosedur kerja aman'],
+  ['aman', 'noun', '粉じん', 'ふんじん', 'funjin', 'Debu'],
+  ['aman', 'noun', '防じんマスク', 'ぼうじんますく', 'boujinmasuku', 'Masker debu'],
+  ['aman', 'noun', '火災予防', 'かさいよぼう', 'kasaiyobou', 'Pencegahan kebakaran'],
   // mutu
   ['mutu', 'noun', '含水率', 'がんすいりつ', 'gansuiritsu', 'Kadar air'],
   ['mutu', 'noun', '寸法', 'すんぽう', 'sunpou', 'Dimensi'],
@@ -3649,6 +3793,9 @@ const MOKUZAI = [
   ['kantor', 'noun', '検収', 'けんしゅう', 'kenshuu', 'Penerimaan barang'],
   ['kantor', 'noun', '在庫表', 'ざいこひょう', 'zaikohyou', 'Tabel stok'],
   ['kantor', 'noun', '作業割当', 'さぎょうわりあて', 'sagyouwariate', 'Pembagian kerja'],
+  ['kantor', 'noun', '製材記録', 'せいざいきろく', 'seizaikiroku', 'Catatan penggergajian'],
+  ['kantor', 'noun', '乾燥日誌', 'かんそうにっし', 'kansounisshi', 'Jurnal pengeringan'],
+  ['kantor', 'noun', '等級判定', 'とうきゅうはんてい', 'toukyuuhantei', 'Penentuan mutu'],
   ['kantor', 'noun', '安全衛生', 'あんぜんえいせい', 'anzeneisei', 'Keselamatan dan kesehatan kerja'],
 ] as const satisfies readonly KolomSsw[];
 
@@ -3691,6 +3838,7 @@ const ZOUSEN = [
   ['alat', 'noun', '塗装ブース', 'とそうぶーす', 'tosoubuusu', 'Booth pengecatan'],
   ['alat', 'noun', '膜厚計', 'まくあつけい', 'makuatsukei', 'Pengukur tebal cat'],
   ['alat', 'noun', '超音波探傷器', 'ちょうおんぱたんしょうき', 'chouonpatanshouki', 'Alat uji ultrasonik'],
+  ['alat', 'noun', 'メジャー', 'めじゃー', 'mejaa', 'Meteran'],
   // kerja
   ['kerja', 'verb', '溶接します', 'ようせつします', 'yousetsushimasu', 'Mengelas'],
   ['kerja', 'verb', '切断します', 'せつだんします', 'setsudanshimasu', 'Memotong'],
@@ -3761,6 +3909,9 @@ const ZOUSEN = [
   ['aman', 'noun', '墜落防止', 'ついらくぼうし', 'tsuirakuboushi', 'Pencegahan jatuh'],
   ['aman', 'noun', '感電防止', 'かんでんぼうし', 'kandenboushi', 'Pencegahan sengatan listrik'],
   ['aman', 'noun', '救急箱', 'きゅうきゅうばこ', 'kyuukyuubako', 'Kotak P3K'],
+  ['aman', 'noun', '酸素溶接', 'さんそようせつ', 'sansoyousetsu', 'Las oksigen'],
+  ['aman', 'noun', '換気設備', 'かんきせつび', 'kankisetsubi', 'Peralatan ventilasi'],
+  ['aman', 'noun', '救命胴衣', 'きゅうめいどうい', 'kyuumeidoui', 'Rompi penyelamat'],
   // mutu
   ['mutu', 'noun', '船体', 'せんたい', 'sentai', 'Badan kapal'],
   ['mutu', 'noun', '図面', 'ずめん', 'zumen', 'Gambar teknik'],
@@ -3788,6 +3939,8 @@ const ZOUSEN = [
   ['mutu', 'noun', '寸法検査', 'すんぽうけんさ', 'sunpoukensa', 'Inspeksi dimensi'],
   ['mutu', 'noun', '手直し箇所', 'てなおしかしょ', 'tenaoshikasho', 'Bagian yang diperbaiki'],
   ['mutu', 'noun', '検査成績書', 'けんさせいせきしょ', 'kensaseisekisho', 'Sertifikat hasil inspeksi'],
+  ['mutu', 'noun', '溶接部', 'ようせつぶ', 'yousetsubu', 'Bagian las'],
+  ['mutu', 'noun', '水密試験', 'すいみつしけん', 'suimitsushiken', 'Uji kedap air'],
   // kantor
   ['kantor', 'noun', '造船所', 'ぞうせんじょ', 'zousenjo', 'Galangan kapal'],
   ['kantor', 'noun', '工程表', 'こうていひょう', 'kouteihyou', 'Jadwal pekerjaan'],
@@ -3812,6 +3965,7 @@ const ZOUSEN = [
   ['kantor', 'noun', '資材発注', 'しざいはっちゅう', 'shizaihacchuu', 'Pemesanan material'],
   ['kantor', 'noun', '安全パトロール', 'あんぜんぱとろーる', 'anzenpatorooru', 'Patroli keselamatan'],
   ['kantor', 'noun', '船主検査', 'ふなぬしけんさ', 'funanushikensa', 'Inspeksi pemilik kapal'],
+  ['kantor', 'noun', '施工記録', 'せこうきろく', 'sekoukiroku', 'Catatan pengerjaan'],
   ['kantor', 'noun', '資格', 'しかく', 'shikaku', 'Kualifikasi'],
 ] as const satisfies readonly KolomSsw[];
 

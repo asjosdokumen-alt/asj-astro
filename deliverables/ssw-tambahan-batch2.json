@@ -1,0 +1,514 @@
+{
+  "kaigo": {
+    "alat": [
+      ["血圧計", "けつあつけい", "Alat pengukur tekanan darah"],
+      ["体温計", "たいおんけい", "Termometer"],
+      ["酸素吸入器", "さんそきゅうにゅうき", "Alat inhalasi oksigen"],
+      ["移動リフト", "いどうりふと", "Alat angkat pindah pasien"]
+    ],
+    "kerja": [
+      ["見守ります", "みまもります", "Mengawasi"],
+      ["声かけします", "こえかけします", "Menyapa dan berbicara"],
+      ["記録します", "きろくします", "Mencatat"],
+      ["移乗します", "いじょうします", "Memindahkan pasien"]
+    ],
+    "aman": [
+      ["転倒", "てんとう", "Terjatuh"],
+      ["誤飲", "ごいん", "Tertelan benda salah"],
+      ["褥瘡", "じょくそう", "Luka karena baring"],
+      ["安全確認", "あんぜんかくにん", "Konfirmasi keselamatan"]
+    ],
+    "mutu": [
+      ["清潔", "せいけつ", "Kebersihan"],
+      ["身体拘束", "しんたいこうそく", "Penahanan tubuh"],
+      ["日常生活", "にちじょうせいかつ", "Kehidupan sehari-hari"],
+      ["観察", "かんさつ", "Observasi"]
+    ],
+    "kantor": [
+      ["介護記録", "かいごきろく", "Catatan perawatan"],
+      ["申し送り", "もうしおくり", "Serah terima informasi"],
+      ["日誌", "にっし", "Jurnal harian"],
+      ["同意書", "どういしょ", "Formulir persetujuan"]
+    ]
+  },
+  "kuriiningu": {
+    "alat": [
+      ["モップ", "もっぷ", "Pel lantai"],
+      ["バケツ", "ばけつ", "Ember"],
+      ["吸引掃除機", "きゅういんそうじき", "Mesin penyedot debu"],
+      ["ゴミ袋", "ごみぶくろ", "Kantong sampah"]
+    ],
+    "kerja": [
+      ["掃きます", "はきます", "Menyapu"],
+      ["拭きます", "ふきます", "Mengelap"],
+      ["分別します", "ぶんべつします", "Memilah sampah"],
+      ["洗浄します", "せんじょうします", "Mencuci bersih"]
+    ],
+    "aman": [
+      ["転落", "てんらく", "Terjatuh dari ketinggian"],
+      ["洗剤", "せんざい", "Deterjen"],
+      ["保護具", "ほごぐ", "Alat pelindung"],
+      ["換気", "かんき", "Ventilasi"]
+    ],
+    "mutu": [
+      ["汚れ", "よごれ", "Kotoran"],
+      ["仕上がり", "しあがり", "Hasil akhir"],
+      ["斑点", "はんてん", "Noda"],
+      ["清掃基準", "せいそうきじゅん", "Standar pembersihan"]
+    ],
+    "kantor": [
+      ["清掃日誌", "せいそうにっし", "Jurnal pembersihan"],
+      ["点検表", "てんけんひょう", "Lembar pemeriksaan"],
+      ["資材申請", "しざいしんせい", "Permohonan bahan"],
+      ["引継ぎ", "ひきつぎ", "Serah terima"]
+    ]
+  },
+  "inshokuhin": {
+    "alat": [
+      ["包丁", "ほうちょう", "Pisau"],
+      ["まな板", "まないた", "Talenan"],
+      ["温度計", "おんどけい", "Termometer"],
+      ["計量器", "けいりょうき", "Alat penimbang"]
+    ],
+    "kerja": [
+      ["検品します", "けんぴんします", "Memeriksa produk"],
+      ["加熱します", "かねつします", "Memanaskan"],
+      ["冷却します", "れいきゃくします", "Pendinginan"],
+      ["包装します", "ほうそうします", "Mengemas"]
+    ],
+    "aman": [
+      ["交差汚染", "こうさおせん", "Kontaminasi silang"],
+      ["手指消毒", "しゅしてきしょうどく", "Desinfeksi tangan"],
+      ["異物混入", "いぶつこんにゅう", "Benda asing masuk"],
+      ["火傷", "やけど", "Luka bakar"]
+    ],
+    "mutu": [
+      ["賞味期限", "しょうみきげん", "Batas konsumsi"],
+      ["衛生管理", "えいせいかんり", "Manajemen higienitas"],
+      ["品質検査", "ひんしつけんさ", "Pemeriksaan mutu"],
+      ["温度記録", "おんどきろく", "Catatan suhu"]
+    ],
+    "kantor": [
+      ["製造記録", "せいぞうきろく", "Catatan produksi"],
+      ["ロット番号", "ろっとばんごう", "Nomor lot"],
+      ["出荷伝票", "しゅっかでんぴょう", "Surat jalan pengiriman"],
+      ["衛生チェック表", "えいせいちぇっくひょう", "Lembar cek higienitas"]
+    ]
+  },
+  "kensetsu": {
+    "alat": [
+      ["型枠", "かたわく", "Bekisting"],
+      ["鉄筋", "てっきん", "Besi beton"],
+      ["足場", "あしば", "Perancah"],
+      ["生コン", "なまこん", "Beton segar"]
+    ],
+    "kerja": [
+      ["組み立てます", "くみたてます", "Merakit"],
+      ["溶接します", "ようせつします", "Mengelas"],
+      ["打設します", "だせつします", "Pengecoran"],
+      ["測定します", "そくていします", "Mengukur"]
+    ],
+    "aman": [
+      ["安全帯", "あんぜんたい", "Sabuk pengaman"],
+      ["ヘルメット", "へるめっと", "Helm"],
+      ["高所作業", "こうしょさぎょう", "Kerja di ketinggian"],
+      ["感電", "かんでん", "Sengatan listrik"]
+    ],
+    "mutu": [
+      ["水平", "すいへい", "Kerataan"],
+      ["垂直", "すいちょく", "Vertikal"],
+      ["寸法", "すんぽう", "Dimensi"],
+      ["強度", "きょうど", "Kekuatan"]
+    ],
+    "kantor": [
+      ["施工記録", "せこうきろく", "Catatan pelaksanaan"],
+      ["図面", "ずめん", "Gambar kerja"],
+      ["作業日報", "さぎょうにっぽう", "Laporan harian kerja"],
+      ["安全確認票", "あんぜんかくにんひょう", "Form konfirmasi keselamatan"]
+    ]
+  },
+  "seizou": {
+    "alat": [
+      ["旋盤", "せんばん", "Mesin bubut"],
+      ["フライス盤", "ふらいすばん", "Mesin frais"],
+      ["測定器", "そくていき", "Alat ukur"],
+      ["工具", "こうぐ", "Perkakas"]
+    ],
+    "kerja": [
+      ["旋削します", "せんさくします", "Membubut"],
+      ["切削します", "せっさくします", "Memotong logam"],
+      ["組み立てます", "くみたてます", "Merakit"],
+      ["検査します", "けんさします", "Memeriksa"]
+    ],
+    "aman": [
+      ["安全装置", "あんぜんそうち", "Perangkat keselamatan"],
+      ["保護メガネ", "ほごめがね", "Kacamata pelindung"],
+      ["運転停止", "うんてんていし", "Penghentian mesin"],
+      ["油圧", "ゆあつ", "Tekanan hidrolik"]
+    ],
+    "mutu": [
+      ["公差", "こうさ", "Toleransi"],
+      ["表面粗さ", "ひょうめんあらさ", "Kekasaran permukaan"],
+      ["精度", "せいど", "Presisi"],
+      ["不良品", "ふりょうひん", "Produk cacat"]
+    ],
+    "kantor": [
+      ["工程表", "こうていひょう", "Tabel proses"],
+      ["検査成績書", "けんさせいせきしょ", "Sertifikat hasil uji"],
+      ["作業指示書", "さぎょうしじしょ", "Instruksi kerja"],
+      ["設備点検記録", "せつびてんけんきろく", "Catatan pemeriksaan peralatan"]
+    ]
+  },
+  "gaishoku": {
+    "alat": [
+      ["フライヤー", "ふらいやー", "Penggorengan"],
+      ["グリル", "ぐりる", "Panggangan"],
+      ["トレー", "とれー", "Nampan"],
+      ["包丁", "ほうちょう", "Pisau"]
+    ],
+    "kerja": [
+      ["接客します", "せっきゃくします", "Melayani tamu"],
+      ["配膳します", "はいぜんします", "Menyajikan makanan"],
+      ["調理します", "ちょうりします", "Memasak"],
+      ["片付けます", "かたづけます", "Membereskan"]
+    ],
+    "aman": [
+      ["食中毒", "しょくちゅうどく", "Keracunan makanan"],
+      ["アレルギー", "あれるぎー", "Alergi"],
+      ["衛生手洗い", "えいせいてあらい", "Cuci tangan higienis"],
+      ["火口", "ひぐち", "Api kompor"]
+    ],
+    "mutu": [
+      ["味付け", "あじつけ", "Bumbu"],
+      ["盛り付け", "もりつけ", "Penataan hidangan"],
+      ["温度管理", "おんどかんり", "Manajemen suhu"],
+      ["鮮度", "せんど", "Kesegaran"]
+    ],
+    "kantor": [
+      ["オーダー伝票", "おーだーでんぴょう", "Bon pesanan"],
+      ["在庫表", "ざいこひょう", "Tabel persediaan"],
+      ["シフト表", "しふとひょう", "Jadwal shift"],
+      ["売上日報", "うりあげにっぽう", "Laporan penjualan harian"]
+    ]
+  },
+  "nougyou": {
+    "alat": [
+      ["鋤", "すき", "Cangkul"],
+      ["鎌", "かま", "Sabit"],
+      ["農機", "のうき", "Mesin pertanian"],
+      ["灌水ホース", "かんすいほーす", "Selang irigasi"]
+    ],
+    "kerja": [
+      ["耕します", "たがやします", "Menggarap tanah"],
+      ["播種します", "はしゅします", "Menabur benih"],
+      ["収穫します", "しゅうかくします", "Memanen"],
+      ["防除します", "ぼうじょします", "Pengendalian hama"]
+    ],
+    "aman": [
+      ["農薬", "のうやく", "Pestisida"],
+      ["作業服", "さぎょうふく", "Pakaian kerja"],
+      ["熱中症", "ねっちゅうしょう", "Serangan panas"],
+      ["機械事故", "きかいじこ", "Kecelakaan mesin"]
+    ],
+    "mutu": [
+      ["生育", "せいいく", "Pertumbuhan"],
+      ["糖度", "とうど", "Kandungan gula"],
+      ["等級", "とうきゅう", "Kelas mutu"],
+      ["選果", "せんか", "Sortasi buah"]
+    ],
+    "kantor": [
+      ["栽培記録", "さいばいきろく", "Catatan budidaya"],
+      ["農薬使用簿", "のうやくしようぼ", "Buku pemakaian pestisida"],
+      ["出荷票", "しゅっかひょう", "Tiket pengiriman"],
+      ["作業日誌", "さぎょうにっし", "Jurnal kerja"]
+    ]
+  },
+  "gyogyou": {
+    "alat": [
+      ["漁網", "ぎょうもう", "Jaring ikan"],
+      ["浮子", "うき", "Pelampung"],
+      ["巻き上げ機", "まきあげき", "Mesin pengangkat"],
+      ["氷", "こおり", "Es"]
+    ],
+    "kerja": [
+      ["投網します", "とうもうします", "Menebar jaring"],
+      ["引き上げます", "ひきあげます", "Menarik naik"],
+      ["選別します", "せんべつします", "Memilah hasil tangkapan"],
+      ["冷凍します", "れいとうします", "Membekukan"]
+    ],
+    "aman": [
+      ["救命具", "きゅうめいぐ", "Alat penyelamat"],
+      ["荒波", "あらなみ", "Ombak besar"],
+      ["乗船", "じょうせん", "Naik kapal"],
+      ["酸素欠乏", "さんそけつぼう", "Kekurangan oksigen"]
+    ],
+    "mutu": [
+      ["鮮度保持", "せんどほじ", "Menjaga kesegaran"],
+      ["漁獲量", "ぎょかつりょう", "Jumlah tangkapan"],
+      ["品質", "ひんしつ", "Mutu"],
+      ["氷温", "ひょうおん", "Suhu es"]
+    ],
+    "kantor": [
+      ["漁獲記録", "ぎょかつきろく", "Catatan tangkapan"],
+      ["航海日誌", "こうかいにっし", "Log kapal"],
+      ["水揚げ票", "みずあげひょう", "Tiket bongkar muat"],
+      ["冷凍温度記録", "れいとうおんどきろく", "Catatan suhu pembekuan"]
+    ]
+  },
+  "shukuhaku": {
+    "alat": [
+      ["掃除機", "そうじき", "Mesin penyedot debu"],
+      ["リネン", "りねん", "Linen"],
+      ["鍵", "かぎ", "Kunci"],
+      ["タオル", "たおる", "Handuk"]
+    ],
+    "kerja": [
+      ["整頓します", "せいとんします", "Merapikan"],
+      ["チェックインします", "ちぇっくいんします", "Proses check-in"],
+      ["ベッドメイクします", "べっどめいくします", "Membuat tempat tidur"],
+      ["接客します", "せっきゃくします", "Melayani tamu"]
+    ],
+    "aman": [
+      ["避難経路", "ひなんけいろ", "Rute evakuasi"],
+      ["防災設備", "ぼうさいせつび", "Peralatan mitigasi bencana"],
+      ["火災報知器", "かさいほうちき", "Alarm kebakaran"],
+      ["廊下", "ろうか", "Koridor"]
+    ],
+    "mutu": [
+      ["清潔感", "せいけつかん", "Kesan bersih"],
+      ["室温", "しつおん", "Suhu ruangan"],
+      ["アメニティ", "あめにてぃ", "Amenitas"],
+      ["苦情処理", "くじょうしょり", "Penanganan keluhan"]
+    ],
+    "kantor": [
+      ["客室点検表", "きゃくしつてんけんひょう", "Lembar cek kamar"],
+      ["予約台帳", "よやくだいちょう", "Buku reservasi"],
+      ["引継ぎノート", "ひきつぎのーと", "Catatan serah terima"],
+      ["清掃スケジュール", "せいそうすけじゅーる", "Jadwal pembersihan"]
+    ]
+  },
+  "seibi": {
+    "alat": [
+      ["レンチ", "れんち", "Kunci pas"],
+      ["ジャッキ", "じゃっき", "Dongkrak"],
+      ["トルクレンチ", "とるくれんち", "Kunci momen"],
+      ["検査機器", "けんさきき", "Peralatan uji"]
+    ],
+    "kerja": [
+      ["点検します", "てんけんします", "Memeriksa"],
+      ["交換します", "こうかんします", "Mengganti"],
+      ["調整します", "ちょうせいします", "Menyetel"],
+      ["洗車します", "せんしゃします", "Mencuci mobil"]
+    ],
+    "aman": [
+      ["リフト", "りふと", "Lift mobil"],
+      ["安全靴", "あんぜんぐつ", "Sepatu safety"],
+      ["排気ガス", "はいきがす", "Gas buang"],
+      ["高圧洗浄", "こうあつせんじょう", "Pencucian bertekanan tinggi"]
+    ],
+    "mutu": [
+      ["トルク", "とるく", "Torsi"],
+      ["摩耗", "まもう", "Keausan"],
+      ["整備記録", "せいびきろく", "Catatan perawatan"],
+      ["適合", "てきごう", "Kesesuaian"]
+    ],
+    "kantor": [
+      ["整備記録簿", "せいびきろくぼ", "Buku catatan servis"],
+      ["点検票", "てんけんひょう", "Lembar pemeriksaan"],
+      ["見積書", "みつもりしょ", "Penawaran biaya"],
+      ["部品注文書", "ぶひんちゅうもんしょ", "Pesanan suku cadang"]
+    ]
+  },
+  "koukuu": {
+    "alat": [
+      ["牽引車", "けんいんしゃ", "Traktor penarik pesawat"],
+      ["手荷物車", "てにもつしゃ", "Gerobak bagasi"],
+      ["誘導棒", "ゆうどうぼう", "Tongkat pemandu"],
+      ["階段車", "かいだんしゃ", "Tangga mobil"]
+    ],
+    "kerja": [
+      ["誘導します", "ゆうどうします", "Memandu pesawat"],
+      ["積み込みします", "つみこみします", "Memuat"],
+      ["荷降ろしします", "におろしします", "Membongkar muat"],
+      ["点検します", "てんけんします", "Memeriksa"]
+    ],
+    "aman": [
+      ["保安検査", "ほあんけんさ", "Pemeriksaan keamanan"],
+      ["立入禁止", "たちいりきんし", "Dilarang masuk"],
+      ["動翼", "どうよく", "Permukaan kendali"],
+      ["爆発物", "ばくはつぶつ", "Bahan peledak"]
+    ],
+    "mutu": [
+      ["搭載重量", "とうさいじゅうりょう", "Berat muatan"],
+      ["重心", "じゅうしん", "Titik berat"],
+      ["整備士", "せいびし", "Teknisi perawatan"],
+      ["確認作業", "かくにんさぎょう", "Pekerjaan verifikasi"]
+    ],
+    "kantor": [
+      ["搭載表", "とうさいひょう", "Tabel muatan"],
+      ["貨物伝票", "かもつでんぴょう", "Surat jalan kargo"],
+      ["点検サイン", "てんけんさいん", "Tanda tangan pemeriksaan"],
+      ["運航日誌", "うんこうにっし", "Log operasi"]
+    ]
+  },
+  "unsou": {
+    "alat": [
+      ["トラック", "とらっく", "Truk"],
+      ["荷台", "にだい", "Bak truk"],
+      ["固定ベルト", "こていべると", "Tali pengikat"],
+      ["テールランプ", "てーるらんぷ", "Lampu belakang"]
+    ],
+    "kerja": [
+      ["積載します", "せきさいします", "Memuat barang"],
+      ["配送します", "はいそうします", "Mendistribusikan"],
+      ["運転します", "うんてんします", "Mengemudi"],
+      ["検量します", "けんりょうします", "Menimbang"]
+    ],
+    "aman": [
+      ["速度制限", "そくどせいげん", "Batas kecepatan"],
+      ["休憩", "きゅうけい", "Istirahat"],
+      ["点検整備", "てんけんせいび", "Pemeriksaan dan perawatan"],
+      ["過積載", "かせきさい", "Kelebihan muatan"]
+    ],
+    "mutu": [
+      ["荷傷み", "にいたみ", "Kerusakan muatan"],
+      ["配達時間", "はいたつじかん", "Waktu pengiriman"],
+      ["燃料", "ねんりょう", "Bahan bakar"],
+      ["走行距離", "そうこうきょり", "Jarak tempuh"]
+    ],
+    "kantor": [
+      ["配送伝票", "はいそうでんぴょう", "Surat jalan pengiriman"],
+      ["日報", "にっぽう", "Laporan harian"],
+      ["点検記録", "てんけんきろく", "Catatan pemeriksaan"],
+      ["運転日誌", "うんてんにっし", "Log pengemudi"]
+    ]
+  },
+  "tetsudou": {
+    "alat": [
+      ["レール", "れーる", "Rel"],
+      ["枕木", "まくらぎ", "Bantalan rel"],
+      ["車輪", "しゃりん", "Roda kereta"],
+      ["信号機", "しんごうき", "Sinyal"]
+    ],
+    "kerja": [
+      ["点検します", "てんけんします", "Memeriksa"],
+      ["保守します", "ほしゅします", "Perawatan"],
+      ["運転します", "うんてんします", "Mengemudi kereta"],
+      ["案内します", "あんないします", "Memberi petunjuk"]
+    ],
+    "aman": [
+      ["遮断機", "しゃだんき", "Palang pintu"],
+      ["踏切", "ふみきり", "Perlintasan rel"],
+      ["非常停止", "ひじょうていし", "Penghentian darurat"],
+      ["保安", "ほあん", "Keamanan"]
+    ],
+    "mutu": [
+      ["軌間", "きかん", "Lebar rel"],
+      ["定時運転", "じょうじうんてん", "Operasi tepat waktu"],
+      ["乗車率", "じょうしゃりつ", "Tingkat okupansi"],
+      ["保守基準", "ほしゅきじゅん", "Standar perawatan"]
+    ],
+    "kantor": [
+      ["運行日誌", "うんこうにっし", "Log operasi"],
+      ["点検記録", "てんけんきろく", "Catatan pemeriksaan"],
+      ["時刻表", "じこくひょう", "Jadwal waktu"],
+      ["保安報告", "ほあんほうこく", "Laporan keamanan"]
+    ]
+  },
+  "ringyou": {
+    "alat": [
+      ["チェーンソー", "ちぇーんそー", "Gergaji mesin"],
+      ["斧", "おの", "Kapak"],
+      ["丸太", "まるた", "Batang kayu"],
+      ["ロープ", "ろーぷ", "Tali"]
+    ],
+    "kerja": [
+      ["伐採します", "ばっさいします", "Menebang"],
+      ["枝打ちします", "えだうちします", "Memangkas cabang"],
+      ["玉切りします", "たまきりします", "Memotong batang"],
+      ["運搬します", "うんぱんします", "Mengangkut"]
+    ],
+    "aman": [
+      ["安全帽", "あんぜんぼう", "Helm safety"],
+      ["転倒木", "てんとうぼく", "Pohon tumbang"],
+      ["作業区域", "さぎょうくいき", "Area kerja"],
+      ["保護具", "ほごぐ", "Alat pelindung"]
+    ],
+    "mutu": [
+      ["材積", "さいせき", "Volume kayu"],
+      ["含水率", "がんすいりつ", "Kadar air"],
+      ["樹種", "じゅしゅ", "Jenis pohon"],
+      ["乾燥", "かんそう", "Pengeringan"]
+    ],
+    "kantor": [
+      ["伐採届", "ばっさいとどけ", "Pemberitahuan penebangan"],
+      ["森林台帳", "しんりんだいちょう", "Registrasi hutan"],
+      ["作業日誌", "さぎょうにっし", "Jurnal kerja"],
+      ["出材記録", "しゅつざいきろく", "Catatan hasil kayu"]
+    ]
+  },
+  "mokuzai": {
+    "alat": [
+      ["製材機", "せいざいき", "Mesin gergaji kayu"],
+      ["のこぎり", "のこぎり", "Gergaji"],
+      ["木工ボンド", "もっこうぼんど", "Lem kayu"],
+      ["定規", "じょうぎ", "Penggaris"]
+    ],
+    "kerja": [
+      ["製材します", "せいざいします", "Menggergaji kayu"],
+      ["乾燥します", "かんそうします", "Mengeringkan"],
+      ["接着します", "せっちゃくします", "Merekatkan"],
+      ["研磨します", "けんまします", "Mengamplas"]
+    ],
+    "aman": [
+      ["粉じん", "ふんじん", "Debu"],
+      ["防じんマスク", "ぼうじんますく", "Masker debu"],
+      ["火災予防", "かさいよぼう", "Pencegahan kebakaran"],
+      ["安全カバー", "あんぜんかばー", "Penutup pengaman"]
+    ],
+    "mutu": [
+      ["含水率", "がんすいりつ", "Kadar air"],
+      ["反り", "そり", "Bengkok"],
+      ["節", "ふし", "Simpul kayu"],
+      ["寸法精度", "すんぽうせいど", "Akurasi dimensi"]
+    ],
+    "kantor": [
+      ["製材記録", "せいざいきろく", "Catatan penggergajian"],
+      ["乾燥日誌", "かんそうにっし", "Jurnal pengeringan"],
+      ["等級判定", "とうきゅうはんてい", "Penentuan mutu"],
+      ["出荷伝票", "しゅっかでんぴょう", "Surat jalan"]
+    ]
+  },
+  "zousen": {
+    "alat": [
+      ["溶接機", "ようせつき", "Mesin las"],
+      ["グラインダー", "ぐらいんだー", "Gerinda"],
+      ["ハンマー", "はんまー", "Palu"],
+      ["メジャー", "めじゃー", "Meteran"]
+    ],
+    "kerja": [
+      ["溶接します", "ようせつします", "Mengelas"],
+      ["切断します", "せつだんします", "Memotong"],
+      ["組み立てます", "くみたてます", "Merakit"],
+      ["塗装します", "とそうします", "Mengecat"]
+    ],
+    "aman": [
+      ["高所作業", "こうしょさぎょう", "Kerja di ketinggian"],
+      ["酸素溶接", "さんそようせつ", "Las oksigen"],
+      ["換気設備", "かんきせつび", "Peralatan ventilasi"],
+      ["救命胴衣", "きゅうめいどうい", "Rompi penyelamat"]
+    ],
+    "mutu": [
+      ["溶接部", "ようせつぶ", "Bagian las"],
+      ["塗装膜厚", "とそうまくあつ", "Ketebalan cat"],
+      ["寸法検査", "すんぽうけんさ", "Pemeriksaan dimensi"],
+      ["水密試験", "すいみつしけん", "Uji kedap air"]
+    ],
+    "kantor": [
+      ["施工記録", "せこうきろく", "Catatan pengerjaan"],
+      ["図面管理", "ずめんかんり", "Manajemen gambar"],
+      ["検査成績書", "けんさせいせきしょ", "Sertifikat uji"],
+      ["作業日報", "さぎょうにっぽう", "Laporan harian"]
+    ]
+  }
+}

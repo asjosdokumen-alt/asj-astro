@@ -275,8 +275,16 @@ describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
        Bidang terkecil kini 155 kata: kensetsu 203, kaigo 206, seizou 163,
        gaishoku 178, nougyou 161, gyogyou 181, shukuhaku 185, seibi 164,
        koukuu 162, unsou 180, tetsudou 162, ringyou 159, mokuzai 180,
-       zousen 155 (plus kuriiningu 232, inshokuhin 867). */
-    expect(JUMLAH_SSW).toBe(3538);
+       zousen 155 (plus kuriiningu 232, inshokuhin 867).
+       3 538 -> 3 692 (2026-11-25, "tambahkan lagi bank soal"): +154 dari
+       `deliverables/ssw-tambahan-batch2.json` yang digabung ke `ssw-tambahan.json`
+       dan dijalankan lewat `tambah-ssw.py`. Kata yang sudah ada dilewati
+       otomatis oleh skrip (kunci `k|h`), jadi 320 usulan menghasilkan 154 entri
+       baru. Renyahkan semua 16 bidang: +104 di 12 bidang kecil dan +50 di
+       4 bidang yang sudah besar (mokuzai/unsou/gyogyou/shukuhaku, sumber batch
+       lama). Bidang terkecil kini 162 kata (zousen); kategori tersempit 16 kata
+       (kuriiningu/mutu), masih di atas batas 8. */
+    expect(JUMLAH_SSW).toBe(3692);
     const jumlah = BIDANG_SSW.reduce((n, b) => n + b.kata.length, 0);
     expect(jumlah).toBe(JUMLAH_SSW);
   });
@@ -354,18 +362,23 @@ describe('bank kosakata bidang kerja — 16 bidang SSW', () => {
 });
 
 // ==========================================
-// Bank N5 tambahan (174 kata dari "KANJI N5 LENGKAP.xlsx").
+// Bank N5 tambahan (395 kata: 174 dari "KANJI N5 LENGKAP.xlsx" + perluasan).
 //
 // Berkas sumbernya TIDAK punya arti Indonesia dan memuat beberapa cacat
 // (kanji rusak, bacaan salah, duplikat bentuk kamus/ます). Yang diuji di sini
 // adalah hasil KURASINYA — bukan isi berkas aslinya.
 // ==========================================
 describe('bank N5 tambahan', () => {
-  it('berisi 174 kata', () => {
+  it('berisi 395 kata', () => {
     /* Angka eksplisit: 197 kandidat mentah -> 174 setelah 1 kanji rusak, 12
        duplikat bentuk kamus/ます, dan 11 pasangan kanji-kamus/bacaan-ます yang
        tidak konsisten dibuang. Kalau kata ditambah, ubah angkanya. */
-    expect(JUMLAH_N5).toBe(250);
+    /* 250 -> 395 (2026-11-25, "tambahkan lagi bank soal"): +145 dari
+       `deliverables/n5-tambahan.json` lewat `deliverables/tambah-n5.mjs`.
+       Skrip itu menurunkan romaji dengan konverter yang SAMA seperti tes ini
+       dan menolak kunci `k|h` ganda, jadi 145 usulan semuanya baru (0 duplikat)
+       dan seluruh entri tetap lulus pemeriksaan romaji/bacaan/arti di bawah. */
+    expect(JUMLAH_N5).toBe(395);
     expect(N5_KATA.length).toBe(JUMLAH_N5);
   });
 
