@@ -6,9 +6,9 @@
  *    mereka" — dan sebelumnya: "siapa tahu mereka lupa".
  *
  *   bcrypt TIDAK bisa dibalik, jadi permintaan itu tidak mungkin dipenuhi dengan
- *   hash saja. Yang dipakai di sini: hash bcrypt TETAP menjadi satu-satunya
- *   yang diperiksa saat login, dan salinan yang bisa dibuka (AES-256-GCM)
- *   disimpan di sebelahnya untuk dibaca admin.
+ *   hash saja. Yang dipakai: `database_candidate.password_kandidat` TETAP hash
+ *   bcrypt (satu-satunya yang diperiksa login), dan salinan yang bisa dibuka
+ *   (AES-256-GCM) disimpan di kolom sebelahnya, `password_enc`.
  *
  *   Harga yang dibayar, dinyatakan terang-terangan: siapa pun yang memegang
  *   DATABASE + kunci enkripsi bisa membaca password kandidat. Ini lebih lemah
@@ -16,31 +16,26 @@
  *   bergantung pada admin bisa memberi tahu password; jangan "merapikan" ini
  *   kembali menjadi hash saja tanpa keputusan pemilik.
  *
- * KENAPA TIDAK ADA KOLOM BARU:
- *   Migrasi DDL butuh koneksi langsung ke database produksi, dan kredensial
- *   untuk itu tidak tersedia di sesi ini (`.env.local` menunjuk endpoint lama;
- *   endpoint baru menolak `neondb_owner`). Karena itu amplopnya disimpan DI
- *   DALAM `database_candidate.password_kandidat`, yang sudah `text`:
- *
- *       v1|<iv b64>|<tag b64>|<cipher b64>|<bcrypt hash>
- *
- *   `|` tidak pernah muncul di base64 maupun di hash bcrypt, jadi pemisahnya
- *   aman. Baris LAMA (hash polos `$2b$…`) tetap terbaca: `passwordHashOf`
- *   mengembalikan string apa adanya bila tidak berawalan `v1|`. Itu yang
- *   membuat perubahan ini bisa dipasang tanpa menyentuh satu baris data pun.
+ * KENAPA KOLOM SENDIRI (migrasi 062):
+ *   Versi pertama menumpuk salinan + hash dalam satu nilai
+ *   (`v1|iv|tag|cipher|hash`) karena migrasi DDL belum bisa dijalankan. Sekarang
+ *   kolomnya terpisah: `password_kandidat` tetap hash murni, `password_enc`
+ *   hanya salinan. Fungsi `passwordHashOf` / `passwordPlainOf` di bawah tetap
+ *   TOLERAN terhadap bentuk lama itu, supaya baris yang terlanjur ditulis
+ *   sebelum migrasi tidak kehilangan apa pun.
  *
  * KUNCI:
  *   `PASSWORD_ENC_KEY` bila ada, kalau tidak `SESSION_SECRET`. Mengganti nilai
- *   itu membuat amplop lama TIDAK bisa dibuka (password tetap berlaku untuk
- *   login karena hash-nya tidak terpengaruh; admin kehilangan tampilannya, dan
- *   tombol Reset di panel tetap jalan). `SESSION_SECRET` dipakai sebagai
- *   fallback supaya tidak ada env baru yang wajib dipasang sebelum deploy.
+ *   itu membuat salinan lama TIDAK bisa dibuka (login tetap jalan karena hash
+ *   tidak terenkripsi; panel menampilkan "tidak terbaca" dan tombol Reset tetap
+ *   berfungsi). `SESSION_SECRET` dipakai sebagai fallback supaya tidak ada env
+ *   baru yang wajib dipasang sebelum deploy.
  */
 import crypto from 'node:crypto';
 import { env } from '../env';
 
-/** Penanda amplop. Baris tanpa penanda = hash bcrypt polos (format lama). */
-const PREFIX = 'v1|';
+/** Penanda bentuk LAMA (salinan menempel di kolom hash). Hanya untuk dibaca. */
+const PREFIX_LAMA = 'v1|';
 
 /** Kunci 32 byte dari secret apa pun; null bila tidak ada secret sama sekali. */
 function kunci(): Buffer | null {
@@ -52,7 +47,7 @@ function kunci(): Buffer | null {
 }
 
 /**
- * Bagian yang bisa dibuka: `iv|tag|cipher` (base64). String kosong bila kunci
+ * Salinan yang bisa dibuka: `iv|tag|cipher` (base64). String kosong bila kunci
  * tidak tersedia — pemanggil lalu menyimpan hash saja, dan panel akan
  * mengatakan nilainya tidak terbaca (bukan menampilkan sampah).
  */
@@ -66,7 +61,7 @@ export function sealPassword(plain: string): string {
   return [iv.toString('base64'), c.getAuthTag().toString('base64'), ct.toString('base64')].join('|');
 }
 
-/** Buka amplop. String kosong untuk amplop rusak / kunci berbeda. */
+/** Buka salinan `iv|tag|cipher`. String kosong untuk data rusak / kunci berbeda. */
 export function openPassword(sealed: string): string {
   const key = kunci();
   const bagian = String(sealed ?? '').split('|');
@@ -81,34 +76,42 @@ export function openPassword(sealed: string): string {
 }
 
 /**
- * Nilai yang DISIMPAN ke `password_kandidat`: amplop + hash, atau hash saja
- * bila kunci tidak tersedia.
+ * Dua kolom yang ditulis bersama: hash untuk login, salinan untuk admin.
+ * `password_enc` kosong bila kunci tidak tersedia.
  */
-export function buildStoredPassword(plain: string, hash: string): string {
-  const sealed = sealPassword(plain);
-  return sealed ? `${PREFIX}${sealed}|${hash}` : hash;
+export function passwordFields(
+  plain: string,
+  hash: string,
+): { password_kandidat: string; password_enc: string } {
+  return { password_kandidat: hash, password_enc: sealPassword(plain) };
 }
 
 /**
- * Bagian bcrypt dari nilai tersimpan — SATU-SATUNYA yang boleh masuk
- * `bcrypt.compare`. Untuk baris lama hasilnya nilai itu sendiri.
+ * Bagian bcrypt dari `password_kandidat`. Untuk baris normal hasilnya nilai itu
+ * sendiri; untuk bentuk LAMA (`v1|…|hash`) diambil bagian terakhirnya.
+ * SATU-SATUNYA nilai yang boleh masuk `bcrypt.compare`.
  */
 export function passwordHashOf(stored: string): string {
   const s = String(stored ?? '');
-  if (!s.startsWith(PREFIX)) return s;
+  if (!s.startsWith(PREFIX_LAMA)) return s;
   const bagian = s.split('|');
   // v1, iv, tag, cipher, hash — hash tidak memuat `|`, jadi sisanya digabung.
   return bagian.length >= 5 ? bagian.slice(4).join('|') : s;
 }
 
 /**
- * Password yang bisa dibaca admin, atau '' bila tidak ada amplopnya (baris lama
- * yang passwordnya sudah diganti SEBELUM fitur ini ada).
+ * Password yang bisa dibaca admin dari nilai tersimpan.
+ *
+ * Menerima DUA bentuk, dan sengaja: `password_enc` (kolom baru, `iv|tag|cipher`)
+ * dan `password_kandidat` bentuk lama (`v1|iv|tag|cipher|hash`). Baris lama
+ * tidak boleh kehilangan salinannya hanya karena bentuknya berbeda.
  */
 export function passwordPlainOf(stored: string): string {
   const s = String(stored ?? '');
-  if (!s.startsWith(PREFIX)) return '';
-  const bagian = s.split('|');
-  if (bagian.length < 5) return '';
-  return openPassword(bagian.slice(1, 4).join('|'));
+  if (!s) return '';
+  if (s.startsWith(PREFIX_LAMA)) {
+    const bagian = s.split('|');
+    return bagian.length >= 5 ? openPassword(bagian.slice(1, 4).join('|')) : '';
+  }
+  return openPassword(s);
 }

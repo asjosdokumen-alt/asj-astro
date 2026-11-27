@@ -72,6 +72,12 @@ export interface CandidateAuth {
    * kalau salah satu lupa diperbarui, fallback default diam-diam mati.
    */
   password_diubah?: boolean | null;
+  /**
+   * Salinan password yang bisa dibuka admin (AES-256-GCM, migrasi 062).
+   * `password_kandidat` tetap hash bcrypt dan tetap satu-satunya yang dipakai
+   * login; kolom ini hanya untuk dibaca panel admin.
+   */
+  password_enc?: string | null;
   [key: string]: unknown;
 }
 

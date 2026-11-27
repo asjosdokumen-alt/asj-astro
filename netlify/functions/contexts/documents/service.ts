@@ -31,7 +31,7 @@ import { emit } from "../../_lib/kernel/events";
 import { syncFormMailDariUpload } from "../applications";
 import { cacheClear } from "../../_lib/cache";
 import { safeError } from "../../_lib/kernel/errors";
-import { buildStoredPassword } from "../../_lib/kernel/password-box";
+import { passwordFields } from "../../_lib/kernel/password-box";
 import { findJobByCodeFiltered, findJobs } from "../../_lib/db/jobs";
 import { masterFolder } from "../../_lib/db/berkas";
 import { isVipCatatan } from "../../_lib/ai/interview-shared";
@@ -797,7 +797,7 @@ export async function handleSimpanKandidatDanUpload(
       jft: fileUrls.JFT || "",
       ssw: fileUrls.SSW || "",
       file_cv: fileUrls.CV || "",
-      password_kandidat: buildStoredPassword(generatedPassword, hash),
+      ...passwordFields(generatedPassword, hash),
       // `false` = "masih memakai password default", sehingga 4 digit terakhir
       // WA ikut berlaku di login. Password pilihan admin menutup jalur itu.
       password_diubah: generatedPassword !== defaultPasswordFor(wa),

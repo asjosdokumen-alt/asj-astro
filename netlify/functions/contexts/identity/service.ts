@@ -20,7 +20,7 @@
  */
 import { safeError } from '../../_lib/kernel/errors';
 import {
-  buildStoredPassword,
+  passwordFields,
   passwordHashOf,
   passwordPlainOf,
 } from '../../_lib/kernel/password-box';
@@ -424,7 +424,8 @@ export async function registerKandidat(nama: string, wa: string, password?: stri
         id_kandidat: idKandidat,
         nama_lengkap: nama,
         no_wa: wa,
-        password_kandidat: buildStoredPassword(pass, hash),
+        // Dua kolom: hash untuk login, salinan terbaca untuk admin.
+        ...passwordFields(pass, hash),
         // Kandidat memilih passwordnya SENDIRI di form pendaftaran, jadi baris
         // ini TIDAK boleh menerima password default 4 digit terakhir WA
         // (`defaultPasswordAllowed`). Tanpa tanda ini, pendaftaran mandiri
@@ -450,17 +451,20 @@ export async function buildPasswordPatch(
   storedPass: string,
   lama: string,
   baru: string,
-): Promise<{ ok: true; body: { password_kandidat: string; password_diubah: boolean } } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; body: { password_kandidat: string; password_enc: string; password_diubah: boolean } }
+  | { ok: false; error: string }
+> {
   // S6 fix: Only use bcrypt comparison — never plaintext.
-  // `passwordHashOf` karena nilai tersimpan bisa berbentuk amplop; tanpa ini
-  // setiap kandidat yang passwordnya sudah pernah disimpan sebagai amplop akan
-  // SELALU ditolak "Password lama salah".
+  // `passwordHashOf` karena nilai tersimpan bisa berbentuk LAMA (amplop+hash);
+  // tanpa ini setiap kandidat dengan baris bentuk lama akan SELALU ditolak
+  // "Password lama salah".
   const ok = await bcrypt.compare(lama, passwordHashOf(storedPass || ''));
   if (!ok) return { ok: false, error: 'Password lama salah.' };
   const hash = await bcrypt.hash(baru, 10);
   // Password baru tetap bisa dibaca admin (permintaan pemilik 2026-11-27):
   // "kalaupun ke depannya mereka ganti, di panel admin tetap tahu pass baru".
-  return { ok: true, body: { password_kandidat: buildStoredPassword(baru, hash), password_diubah: true } };
+  return { ok: true, body: { ...passwordFields(baru, hash), password_diubah: true } };
 }
 
 export async function changePassword(wa: string, lama: string, baru: string) {
@@ -521,8 +525,11 @@ export async function kandidatPasswordInfo(rawWa: string) {
   if (!cand) return { success: false, message: 'Kandidat tidak ditemukan.' };
   const stored = String(cand.password_kandidat || '');
   const isDefault = defaultPasswordAllowed(cand);
-  const dariAmplop = passwordPlainOf(stored);
-  const password = dariAmplop || (isDefault ? defaultPasswordFor(cand.no_wa || wa) : '');
+  // `password_enc` lebih dulu (kolom 062). Cadangan: bentuk LAMA yang menempel
+  // di kolom hash — baris yang terlanjur ditulis sebelum migrasi.
+  const dariSalinan =
+    passwordPlainOf(String(cand.password_enc || '')) || passwordPlainOf(stored);
+  const password = dariSalinan || (isDefault ? defaultPasswordFor(cand.no_wa || wa) : '');
   return {
     success: true,
     // `isDefault` mengikuti NILAI yang benar-benar berlaku, bukan hanya kolom:
@@ -577,7 +584,7 @@ export async function resetKandidatPassword(rawWa: string, password?: string) {
   try {
     await repo.supabaseJson('PATCH', 'database_candidate', {
       query: { no_wa: `eq.${wa}` },
-      body: { password_kandidat: buildStoredPassword(plain, hash), password_diubah: plain !== def },
+      body: { ...passwordFields(plain, hash), password_diubah: plain !== def },
       headers: { Prefer: 'return=minimal' },
     });
     // Password dikembalikan ke ADMIN yang memanggil (aksi ini admin-only) —

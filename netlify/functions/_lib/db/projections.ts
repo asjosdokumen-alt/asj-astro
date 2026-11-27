@@ -75,10 +75,14 @@ export const PROJECTIONS = {
    * last-4-of-WA default only when this is not `true` (see
    * `defaultPasswordAllowed` in contexts/identity/service.ts), so dropping it
    * from the projection silently re-locks every admin-registered candidate.
+   *
+   * `password_enc` (migrasi 062) is the ADMIN-readable copy, never used by
+   * login. It is read only by `kandidatPasswordInfo`; keeping it out of
+   * CAND_MAP_COLS means the list payloads never carry it.
    */
   CAND_AUTH_COLS: {
     table: 'database_candidate',
-    columns: 'id,no_wa,nama_lengkap,password_kandidat,password_diubah',
+    columns: 'id,no_wa,nama_lengkap,password_kandidat,password_diubah,password_enc',
   },
   /**
    * Master rows for `attachBerkasBio` — BERKAS_COLUMNS (*_url) + BIO_COLUMNS +

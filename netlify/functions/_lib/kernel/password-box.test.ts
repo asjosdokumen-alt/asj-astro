@@ -1,13 +1,13 @@
 /**
- * password-box — amplop password yang bisa dibaca admin.
+ * password-box — salinan password yang bisa dibaca admin.
  *
  * Yang dijaga di sini adalah KONTRAK-nya, bukan implementasinya:
  *   1. password yang disegel bisa dibuka kembali (itu satu-satunya alasan
  *      modul ini ada);
- *   2. hash bcrypt di dalamnya tetap utuh dan tetap yang dipakai login;
- *   3. baris LAMA (hash polos) tidak berubah perilakunya — tanpa ini, deploy
- *      akan mengunci semua kandidat yang sudah ada;
- *   4. amplop yang dirusak / kunci yang berbeda menghasilkan '' (panel
+ *   2. `password_kandidat` TETAP hash bcrypt — login tidak boleh berubah;
+ *   3. bentuk LAMA (`v1|iv|tag|cipher|hash`) masih terbaca, supaya baris yang
+ *      terlanjur ditulis sebelum migrasi 062 tidak kehilangan apa pun;
+ *   4. salinan yang dirusak / kunci yang berbeda menghasilkan '' (panel
  *      mengatakan tidak terbaca), bukan teks sampah atau crash.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -21,8 +21,8 @@ vi.mock('../env', () => ({
 }));
 
 import {
-  buildStoredPassword,
   openPassword,
+  passwordFields,
   passwordHashOf,
   passwordPlainOf,
   sealPassword,
@@ -30,7 +30,7 @@ import {
 
 const SECRET = 'rahasia-uji-2026';
 
-describe('password-box — amplop yang bisa dibuka admin', () => {
+describe('password-box — salinan yang bisa dibuka admin', () => {
   let sebelumnya: string | undefined;
 
   beforeEach(() => {
@@ -53,50 +53,58 @@ describe('password-box — amplop yang bisa dibuka admin', () => {
     expect(sealPassword('sama')).not.toBe(sealPassword('sama'));
   });
 
-  it('nilai tersimpan = amplop + hash, dan hash-nya tetap yang dipakai login', async () => {
+  it('passwordFields: hash untuk login, salinan untuk admin — dua kolom terpisah', async () => {
     const hash = await bcrypt.hash('Rahasia-123', 4);
-    const stored = buildStoredPassword('Rahasia-123', hash);
-    expect(stored.startsWith('v1|')).toBe(true);
-    // Kontrak login: bcrypt.compare HANYA boleh menerima bagian hash.
-    expect(await bcrypt.compare('Rahasia-123', passwordHashOf(stored))).toBe(true);
-    expect(await bcrypt.compare('salah', passwordHashOf(stored))).toBe(false);
-    // Kontrak panel: admin membaca password sebenarnya.
-    expect(passwordPlainOf(stored)).toBe('Rahasia-123');
+    const f = passwordFields('Rahasia-123', hash);
+    // Kontrak login: password_kandidat adalah hash murni, tidak dicampur apa pun.
+    expect(f.password_kandidat).toBe(hash);
+    expect(f.password_kandidat.startsWith('$2')).toBe(true);
+    expect(await bcrypt.compare('Rahasia-123', f.password_kandidat)).toBe(true);
+    // Kontrak panel: admin membaca password sebenarnya dari kolom salinan.
+    expect(passwordPlainOf(f.password_enc)).toBe('Rahasia-123');
   });
 
-  it('baris LAMA (hash polos) tidak berubah: hash utuh, tidak ada yang bisa dibaca', async () => {
+  it('baris LAMA (hash polos tanpa salinan) tidak berubah: hash utuh, tidak ada yang bisa dibaca', async () => {
     const hash = await bcrypt.hash('lama-sekali', 4);
     expect(passwordHashOf(hash)).toBe(hash);
     expect(passwordPlainOf(hash)).toBe('');
     expect(await bcrypt.compare('lama-sekali', passwordHashOf(hash))).toBe(true);
   });
 
-  it('amplop dirusak → tidak terbaca, TIDAK melempar', async () => {
+  it('bentuk LAMA satu kolom (`v1|iv|tag|cipher|hash`) masih terbaca', async () => {
+    const hash = await bcrypt.hash('bentuk-lama', 4);
+    const sealed = sealPassword('bentuk-lama');
+    const lama = `v1|${sealed}|${hash}`;
+    expect(passwordHashOf(lama)).toBe(hash);
+    expect(passwordPlainOf(lama)).toBe('bentuk-lama');
+    expect(await bcrypt.compare('bentuk-lama', passwordHashOf(lama))).toBe(true);
+  });
+
+  it('salinan dirusak → tidak terbaca, TIDAK melempar', async () => {
     const hash = await bcrypt.hash('x', 4);
-    const stored = buildStoredPassword('x', hash);
-    const rusak = stored.replace(/v1\|(.{4})/, 'v1|AAAA');
+    const f = passwordFields('x', hash);
+    const rusak = f.password_enc.replace(/^(.{4})/, 'AAAA');
     expect(() => passwordPlainOf(rusak)).not.toThrow();
     expect(passwordPlainOf(rusak)).toBe('');
-    // Hash-nya tetap harus terbaca, supaya login tidak ikut mati.
-    expect(passwordHashOf(rusak)).toBe(hash);
+    // Hash tidak ikut rusak — login tetap jalan.
+    expect(f.password_kandidat).toBe(hash);
   });
 
   it('kunci berbeda (SESSION_SECRET diganti) → tidak terbaca, bukan teks sampah', async () => {
     const hash = await bcrypt.hash('x', 4);
-    const stored = buildStoredPassword('x', hash);
+    const f = passwordFields('x', hash);
     process.env.SESSION_SECRET = 'secret-lain';
-    expect(passwordPlainOf(stored)).toBe('');
-    // Login tetap jalan karena hash tidak terenkripsi.
-    expect(await bcrypt.compare('x', passwordHashOf(stored))).toBe(true);
+    expect(passwordPlainOf(f.password_enc)).toBe('');
+    expect(await bcrypt.compare('x', f.password_kandidat)).toBe(true);
   });
 
-  it('tanpa secret sama sekali → hash saja (fitur mati, login tetap jalan)', async () => {
+  it('tanpa secret sama sekali → hanya hash (fitur mati, login tetap jalan)', async () => {
     delete process.env.SESSION_SECRET;
     delete process.env.PASSWORD_ENC_KEY;
     const hash = await bcrypt.hash('tanpa-kunci', 4);
-    const stored = buildStoredPassword('tanpa-kunci', hash);
-    expect(stored).toBe(hash);
-    expect(passwordHashOf(stored)).toBe(hash);
-    expect(passwordPlainOf(stored)).toBe('');
+    const f = passwordFields('tanpa-kunci', hash);
+    expect(f.password_kandidat).toBe(hash);
+    expect(f.password_enc).toBe('');
+    expect(passwordPlainOf(f.password_enc)).toBe('');
   });
 });

@@ -41,18 +41,21 @@ export async function getJobInfo() {
 
 export async function getCandidateInfo() {
   const cands = await findCandidates();
-  const raw = String(cands.rows[0]?.password_kandidat ?? cands.rows[0]?.password ?? '');
-  // Sejak 2026-11-27 nilai tersimpan bisa berbentuk amplop
-  // (`v1|iv|tag|cipher|hash`) supaya admin bisa membaca password kandidat.
-  // Yang dilaporkan di sini adalah bagian HASH-nya, karena pertanyaan yang
-  // dijawab adalah "apakah passwordnya masih hash, bukan plaintext".
+  const row = cands.rows[0] ?? {};
+  const raw = String(row.password_kandidat ?? row.password ?? '');
+  // Sejak 2026-11-27 salinan yang bisa dibaca admin hidup di kolom
+  // `password_enc` (migrasi 062); `password_kandidat` tetap hash bcrypt.
+  // Yang dilaporkan sebagai `passwordFormat` adalah bagian HASH-nya, karena
+  // pertanyaan yang dijawab adalah "apakah passwordnya masih hash, bukan
+  // plaintext".
   const pw = raw ? passwordHashOf(raw) : '';
+  const salinan = String(row.password_enc ?? '') || raw;
   return {
     exists: cands.table,
     columns: cands.rows[0] ? Object.keys(cands.rows[0]) : null,
     passwordFormat: pw === '' ? 'kosong' : pw.startsWith('$2') ? 'bcrypt' : 'plaintext',
-    passwordChanged: cands.rows[0]?.password_diubah ?? null,
-    passwordReadable: passwordPlainOf(raw) !== '',
+    passwordChanged: row.password_diubah ?? null,
+    passwordReadable: passwordPlainOf(salinan) !== '',
   };
 }
 

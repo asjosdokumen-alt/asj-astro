@@ -9,7 +9,7 @@ import { attachBerkasBio } from '../../_lib/db/berkas';
 import { masterIdentityPatch } from '../../_lib/db/identity-sync';
 import { log } from '../../_lib/kernel/log';
 import { safeError } from '../../_lib/kernel/errors';
-import { buildStoredPassword } from '../../_lib/kernel/password-box';
+import { passwordFields } from '../../_lib/kernel/password-box';
 import { guardPayload, indexLike, ignored, optionalTextOrEmpty } from '../../_lib/kernel/guard';
 import { requireAdmin, defaultPasswordFor } from '../identity';
 import { emit } from '../../_lib/kernel/events';
@@ -134,7 +134,7 @@ async function syncCandidateDariForm(f: Record<string, unknown>, status: string)
       base.id_kandidat = await nextCandidateId();
       base.no_wa = wa;
       const generatedPassword = defaultPasswordFor(wa);
-      base.password_kandidat = buildStoredPassword(generatedPassword, bcrypt.hashSync(generatedPassword, 10));
+      Object.assign(base, passwordFields(generatedPassword, bcrypt.hashSync(generatedPassword, 10)));
       base.password_diubah = false;
       lastGenerated = generatedPassword;
       base.tahapan_seleksi = 'LIST';

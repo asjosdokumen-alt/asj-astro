@@ -105,7 +105,7 @@ import {
   kandidatPasswordInfo,
   defaultPasswordFor,
 } from './service';
-import { buildStoredPassword, passwordHashOf } from '../../_lib/kernel/password-box';
+import { passwordFields, passwordHashOf } from '../../_lib/kernel/password-box';
 import { signToken, verifyToken } from '../../_lib/session';
 
 beforeEach(() => {
@@ -584,6 +584,7 @@ describe('password default kandidat — 4 digit terakhir WA', () => {
     const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
     expect(body.password_diubah).toBe(false);
     expect(await bcrypt.compare('2142', passwordHashOf(String(body.password_kandidat)))).toBe(true);
+    expect(String(body.password_enc)).not.toBe('');
     // Sesi lama tidak boleh hidup setelah password diganti.
     expect(revoked.subjects.has(`kandidat:${WA}`)).toBe(true);
   });
@@ -595,6 +596,7 @@ describe('password default kandidat — 4 digit terakhir WA', () => {
     const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
     expect(body.password_diubah).toBe(true);
     expect(await bcrypt.compare('abc123', passwordHashOf(String(body.password_kandidat)))).toBe(true);
+    expect(String(body.password_enc)).not.toBe('');
   });
 
   it('reset menolak password terlalu pendek dan tidak menulis apa pun', async () => {
@@ -680,9 +682,10 @@ describe('password kandidat: login pakai hash, panel baca plaintext', () => {
 
   it('login tetap berhasil untuk baris beramplop', async () => {
     const hash = await bcrypt.hash('Rahasia-9', 4);
+    // Dua kolom (migrasi 062): hash untuk login, salinan untuk admin.
     revoked.existingCandidate = {
       id: 21, no_wa: WA, nama_lengkap: 'ZAKY',
-      password_kandidat: buildStoredPassword('Rahasia-9', hash),
+      ...passwordFields('Rahasia-9', hash),
       password_diubah: true,
     };
     expect((await loginKandidat(WA, 'Rahasia-9')).success).toBe(true);
@@ -695,7 +698,7 @@ describe('password kandidat: login pakai hash, panel baca plaintext', () => {
     const hash = await bcrypt.hash('Rahasia-9', 4);
     revoked.existingCandidate = {
       id: 22, no_wa: WA, nama_lengkap: 'ZAKY',
-      password_kandidat: buildStoredPassword('Rahasia-9', hash),
+      ...passwordFields('Rahasia-9', hash),
       password_diubah: true,
     };
     const info = await kandidatPasswordInfo(WA);
@@ -716,8 +719,10 @@ describe('password kandidat: login pakai hash, panel baca plaintext', () => {
     revoked.existingCandidate = { id: 24, no_wa: WA, nama_lengkap: 'ZAKY', password_kandidat: '', password_diubah: true };
     await resetKandidatPassword(WA, 'baru-sekali');
     const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
-    const stored = String(body.password_kandidat);
-    expect(stored.startsWith('v1|')).toBe(true);
-    expect(await bcrypt.compare('baru-sekali', passwordHashOf(stored))).toBe(true);
+    // password_kandidat kembali menjadi hash murni (migrasi 062)…
+    expect(String(body.password_kandidat).startsWith('$2')).toBe(true);
+    expect(await bcrypt.compare('baru-sekali', String(body.password_kandidat))).toBe(true);
+    // …dan salinannya ada di kolomnya sendiri.
+    expect(String(body.password_enc).split('|')).toHaveLength(3);
   });
 });
