@@ -6,7 +6,7 @@
 // ({ success:false, message } on rejection, kind:'session' on re-issued
 // tokens), not the legacy { sessionInvalid:true } shape.
 // ==========================================
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import bcrypt from 'bcryptjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
@@ -105,6 +105,7 @@ import {
   kandidatPasswordInfo,
   defaultPasswordFor,
 } from './service';
+import { buildStoredPassword, passwordHashOf } from '../../_lib/kernel/password-box';
 import { signToken, verifyToken } from '../../_lib/session';
 
 beforeEach(() => {
@@ -582,7 +583,7 @@ describe('password default kandidat — 4 digit terakhir WA', () => {
     expect(r).toEqual({ success: true, password: '2142', isDefault: true });
     const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
     expect(body.password_diubah).toBe(false);
-    expect(await bcrypt.compare('2142', String(body.password_kandidat))).toBe(true);
+    expect(await bcrypt.compare('2142', passwordHashOf(String(body.password_kandidat)))).toBe(true);
     // Sesi lama tidak boleh hidup setelah password diganti.
     expect(revoked.subjects.has(`kandidat:${WA}`)).toBe(true);
   });
@@ -593,7 +594,7 @@ describe('password default kandidat — 4 digit terakhir WA', () => {
     expect(r).toEqual({ success: true, password: 'abc123', isDefault: false });
     const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
     expect(body.password_diubah).toBe(true);
-    expect(await bcrypt.compare('abc123', String(body.password_kandidat))).toBe(true);
+    expect(await bcrypt.compare('abc123', passwordHashOf(String(body.password_kandidat)))).toBe(true);
   });
 
   it('reset menolak password terlalu pendek dan tidak menulis apa pun', async () => {
@@ -631,7 +632,7 @@ describe('kandidatPasswordInfo — hanya keadaan yang bisa dipastikan', () => {
       password_diubah: false,
     };
     expect(await kandidatPasswordInfo(WA)).toEqual({
-      success: true, isDefault: true, hasPassword: true, password: '2142',
+      success: true, isDefault: true, hasPassword: true, readable: true, password: '2142',
     });
   });
 
@@ -650,12 +651,73 @@ describe('kandidatPasswordInfo — hanya keadaan yang bisa dipastikan', () => {
       password_diubah: true,
     };
     expect(await kandidatPasswordInfo(WA)).toEqual({
-      success: true, isDefault: false, hasPassword: true, password: '',
+      success: true, isDefault: false, hasPassword: true, readable: false, password: '',
     });
   });
 
   it('kandidat yang tidak ada → success:false', async () => {
     revoked.existingCandidate = null;
     expect((await kandidatPasswordInfo(WA)).success).toBe(false);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   PASSWORD YANG DIGANTI KANDIDAT TETAP TERBACA ADMIN — 2026-11-27
+   ────────────────────────────────────────────────────────────────────────────
+   Permintaan pemilik: "kalaupun ke depannya mereka ganti, pas di panel admin
+   tetap tahu pass baru mereka". bcrypt tidak bisa dibalik, jadi nilai yang
+   disimpan berbentuk amplop: `v1|iv|tag|cipher|hash`. Tes di bawah memaku dua
+   sisi kontraknya sekaligus — login memakai HASH, panel membaca PLAINTEXT.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('password kandidat: login pakai hash, panel baca plaintext', () => {
+  const WA = '6287720572142';
+
+  beforeAll(() => {
+    // Deterministik: tanpa secret, amplop tidak dibuat dan tes ini akan lulus
+    // karena alasan yang salah (hash polos).
+    if (!process.env.SESSION_SECRET) process.env.SESSION_SECRET = 'uji-password-box';
+  });
+
+  it('login tetap berhasil untuk baris beramplop', async () => {
+    const hash = await bcrypt.hash('Rahasia-9', 4);
+    revoked.existingCandidate = {
+      id: 21, no_wa: WA, nama_lengkap: 'ZAKY',
+      password_kandidat: buildStoredPassword('Rahasia-9', hash),
+      password_diubah: true,
+    };
+    expect((await loginKandidat(WA, 'Rahasia-9')).success).toBe(true);
+    expect((await loginKandidat(WA, 'salah')).success).toBe(false);
+    // 4 digit terakhir WA TIDAK berlaku: password sudah diganti sendiri.
+    expect((await loginKandidat(WA, '2142')).success).toBe(false);
+  });
+
+  it('admin membaca password BARU setelah kandidat menggantinya', async () => {
+    const hash = await bcrypt.hash('Rahasia-9', 4);
+    revoked.existingCandidate = {
+      id: 22, no_wa: WA, nama_lengkap: 'ZAKY',
+      password_kandidat: buildStoredPassword('Rahasia-9', hash),
+      password_diubah: true,
+    };
+    const info = await kandidatPasswordInfo(WA);
+    expect(info).toMatchObject({ success: true, password: 'Rahasia-9', isDefault: false, readable: true });
+  });
+
+  it('baris lama tanpa amplop yang sudah diganti → readable:false, bukan angka karangan', async () => {
+    revoked.existingCandidate = {
+      id: 23, no_wa: WA, nama_lengkap: 'ZAKY',
+      password_kandidat: await bcrypt.hash('Rahasia-9', 4),
+      password_diubah: true,
+    };
+    const info = await kandidatPasswordInfo(WA);
+    expect(info).toMatchObject({ success: true, password: '', isDefault: false, readable: false });
+  });
+
+  it('reset admin menghasilkan amplop yang bisa dibaca lagi', async () => {
+    revoked.existingCandidate = { id: 24, no_wa: WA, nama_lengkap: 'ZAKY', password_kandidat: '', password_diubah: true };
+    await resetKandidatPassword(WA, 'baru-sekali');
+    const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
+    const stored = String(body.password_kandidat);
+    expect(stored.startsWith('v1|')).toBe(true);
+    expect(await bcrypt.compare('baru-sekali', passwordHashOf(stored))).toBe(true);
   });
 });

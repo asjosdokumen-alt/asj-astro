@@ -672,16 +672,26 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
               <p class="text-[11px] text-slate-500 mb-2">{t('ui.pw_login_hint')}</p>
 
               {/* Nilai yang bisa dibaca admin — tanpa ini admin harus menebak
-                  dan kandidat yang lupa passwordnya tidak bisa ditolong. */}
+                  dan kandidat yang lupa passwordnya tidak bisa ditolong.
+                  Sejak 2026-11-27 password yang DIGANTI kandidat pun terbaca
+                  (amplop AES-GCM di samping hash bcrypt), jadi chip-nya hanya
+                  membedakan "masih default" vs "sudah diganti" — bukan lagi
+                  "terbaca" vs "tidak". */}
               <div class="flex items-center gap-2 flex-wrap mb-2">
                 <span class="text-[11px] uppercase text-slate-500">{t('ui.pw_label')}</span>
                 {pwInfo === null ? (
                   <span class="text-[11px] text-slate-600">…</span>
-                ) : pwInfo.isDefault && pwInfo.password ? (
+                ) : pwInfo.password ? (
                   <>
                     <code class="text-lg font-bold text-white font-mono tracking-wider">{pwInfo.password}</code>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
-                      {t('ui.pw_default_chip')}
+                    <span
+                      class={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        pwInfo.isDefault
+                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                          : 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                      }`}
+                    >
+                      {pwInfo.isDefault ? t('ui.pw_default_chip') : t('ui.pw_changed_chip')}
                     </span>
                     <button
                       type="button"
@@ -700,12 +710,12 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
                   <>
                     <code class="text-lg font-bold text-white font-mono tracking-wider">••••••</code>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                      {t('ui.pw_changed_chip')}
+                      {t('ui.pw_unreadable_chip')}
                     </span>
                   </>
                 )}
               </div>
-              {pwInfo && !pwInfo.isDefault && (
+              {pwInfo && !pwInfo.password && (
                 <p class="text-[11px] text-slate-500 mb-2">{t('ui.pw_changed_hint')}</p>
               )}
 

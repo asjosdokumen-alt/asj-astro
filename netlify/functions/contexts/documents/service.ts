@@ -31,6 +31,7 @@ import { emit } from "../../_lib/kernel/events";
 import { syncFormMailDariUpload } from "../applications";
 import { cacheClear } from "../../_lib/cache";
 import { safeError } from "../../_lib/kernel/errors";
+import { buildStoredPassword } from "../../_lib/kernel/password-box";
 import { findJobByCodeFiltered, findJobs } from "../../_lib/db/jobs";
 import { masterFolder } from "../../_lib/db/berkas";
 import { isVipCatatan } from "../../_lib/ai/interview-shared";
@@ -787,13 +788,16 @@ export async function handleSimpanKandidatDanUpload(
       no_wa: wa,
       id_loker_pilihan: String(d.loker || ""),
       tahapan_seleksi: "LIST",
-      status_kandidat: "",
+      // Keputusan pemilik 2026-11-27: kandidat baru langsung "Aktif". Sebelumnya
+      // kolom ini ditulis kosong, sehingga panel menampilkan status kosong untuk
+      // 5 kandidat yang lahir dari jalur ini.
+      status_kandidat: "Aktif",
       tanggal_daftar: now,
       pas_photo: fileUrls.PAS_PHOTO || "",
       jft: fileUrls.JFT || "",
       ssw: fileUrls.SSW || "",
       file_cv: fileUrls.CV || "",
-      password_kandidat: hash,
+      password_kandidat: buildStoredPassword(generatedPassword, hash),
       // `false` = "masih memakai password default", sehingga 4 digit terakhir
       // WA ikut berlaku di login. Password pilihan admin menutup jalur itu.
       password_diubah: generatedPassword !== defaultPasswordFor(wa),

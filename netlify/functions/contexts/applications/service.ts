@@ -9,6 +9,7 @@ import { attachBerkasBio } from '../../_lib/db/berkas';
 import { masterIdentityPatch } from '../../_lib/db/identity-sync';
 import { log } from '../../_lib/kernel/log';
 import { safeError } from '../../_lib/kernel/errors';
+import { buildStoredPassword } from '../../_lib/kernel/password-box';
 import { guardPayload, indexLike, ignored, optionalTextOrEmpty } from '../../_lib/kernel/guard';
 import { requireAdmin, defaultPasswordFor } from '../identity';
 import { emit } from '../../_lib/kernel/events';
@@ -119,21 +120,25 @@ async function syncCandidateDariForm(f: Record<string, unknown>, status: string)
         headers: { Prefer: 'return=minimal' },
       });
     } else if (codeJob) {
+      /* Dua keputusan pemilik (2026-11-27) untuk baris yang LAHIR di sini:
+         · password = 4 digit terakhir WA, bukan angka acak yang dulu tidak
+           pernah ditampilkan ke siapa pun — akibatnya kandidat mustahil masuk
+           dan tidak ada jalan pulih (laporan ASJ10018);
+         · status langsung "Aktif". Ini TIDAK melanggar aturan "setujui Mail
+           tidak boleh menulis status_kandidat": aturan itu menjaga baris yang
+           SUDAH ada supaya persetujuan berkas tidak menjadi pernyataan lulus.
+           Di cabang ini barisnya belum ada, dan nilai kosong hanya membuat
+           panel menampilkan status kosong.
+         Catatan ditaruh DI ATAS penetapan, bukan di antaranya: penjaga
+         `id_kandidat` memindai jarak penetapan→POST. */
       base.id_kandidat = await nextCandidateId();
       base.no_wa = wa;
-      /* Password login untuk baris yang LAHIR dari persetujuan Mail.
-         Dulu angka ACAK 6 digit yang dikembalikan sebagai `generatedPassword`
-         tetapi tidak pernah ditampilkan di UI mana pun — hasilnya akun yang
-         mustahil dimasuki, dan tidak ada jalan pulih karena ganti password
-         menuntut password lama (laporan pemilik 2026-11-27). Sekarang memakai
-         password default yang memang dijanjikan aplikasi: 4 digit terakhir
-         nomor WA. `password_diubah = false` menandai "masih default", sehingga
-         login menerima nilai itu (lihat `defaultPasswordFor`). */
       const generatedPassword = defaultPasswordFor(wa);
-      base.password_kandidat = bcrypt.hashSync(generatedPassword, 10);
+      base.password_kandidat = buildStoredPassword(generatedPassword, bcrypt.hashSync(generatedPassword, 10));
       base.password_diubah = false;
       lastGenerated = generatedPassword;
       base.tahapan_seleksi = 'LIST';
+      base.status_kandidat = 'Aktif';
       base.tanggal_daftar = now;
       base.created_at = now;
       base.updated_at = now;

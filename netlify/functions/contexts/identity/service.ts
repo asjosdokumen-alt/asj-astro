@@ -19,6 +19,11 @@
  *   isOwnerOrAdmin(token, wa) → boolean
  */
 import { safeError } from '../../_lib/kernel/errors';
+import {
+  buildStoredPassword,
+  passwordHashOf,
+  passwordPlainOf,
+} from '../../_lib/kernel/password-box';
 
 import { timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -343,7 +348,10 @@ export function defaultPasswordAllowed(cand: { password_diubah?: unknown }): boo
 export async function loginKandidat(wa: string, password: string) {
   const cand = await repo.findCandidateForAuth(wa);
   if (!cand) return { success: false, message: LOGIN_FAIL_MSG };
-  const storedPass = String(cand.password_kandidat || '');
+  // `passwordHashOf` — nilai tersimpan bisa berbentuk amplop
+  // (`v1|iv|tag|cipher|hash`) sejak admin harus bisa membaca passwordnya.
+  // bcrypt hanya boleh menerima bagian hash-nya.
+  const storedPass = passwordHashOf(String(cand.password_kandidat || ''));
   // S9 fix: pesan gagal disamakan untuk semua kasus (akun tak ada / password
   // belum diatur / password salah) — tanpa ini nomor WA terdaftar bisa
   // di-enumerate. Rate limit per-IP sudah ditangani handlers.ts (LOGIN_ACTIONS).
@@ -416,7 +424,7 @@ export async function registerKandidat(nama: string, wa: string, password?: stri
         id_kandidat: idKandidat,
         nama_lengkap: nama,
         no_wa: wa,
-        password_kandidat: hash,
+        password_kandidat: buildStoredPassword(pass, hash),
         // Kandidat memilih passwordnya SENDIRI di form pendaftaran, jadi baris
         // ini TIDAK boleh menerima password default 4 digit terakhir WA
         // (`defaultPasswordAllowed`). Tanpa tanda ini, pendaftaran mandiri
@@ -444,10 +452,15 @@ export async function buildPasswordPatch(
   baru: string,
 ): Promise<{ ok: true; body: { password_kandidat: string; password_diubah: boolean } } | { ok: false; error: string }> {
   // S6 fix: Only use bcrypt comparison — never plaintext.
-  const ok = await bcrypt.compare(lama, storedPass || '');
+  // `passwordHashOf` karena nilai tersimpan bisa berbentuk amplop; tanpa ini
+  // setiap kandidat yang passwordnya sudah pernah disimpan sebagai amplop akan
+  // SELALU ditolak "Password lama salah".
+  const ok = await bcrypt.compare(lama, passwordHashOf(storedPass || ''));
   if (!ok) return { ok: false, error: 'Password lama salah.' };
   const hash = await bcrypt.hash(baru, 10);
-  return { ok: true, body: { password_kandidat: hash, password_diubah: true } };
+  // Password baru tetap bisa dibaca admin (permintaan pemilik 2026-11-27):
+  // "kalaupun ke depannya mereka ganti, di panel admin tetap tahu pass baru".
+  return { ok: true, body: { password_kandidat: buildStoredPassword(baru, hash), password_diubah: true } };
 }
 
 export async function changePassword(wa: string, lama: string, baru: string) {
@@ -485,17 +498,18 @@ export async function changePassword(wa: string, lama: string, baru: string) {
 /**
  * Info password login untuk PANEL ADMIN — dibaca, bukan diubah.
  *
- * Kenapa hanya sebagian yang bisa ditampilkan: `password_kandidat` berisi hash
- * bcrypt, dan hash tidak bisa dibalik menjadi teks. Yang bisa dipastikan
- * hanyalah dua keadaan, dan keduanya justru yang dibutuhkan admin:
+ * Sejak 2026-11-27 password yang dipilih kandidat SENDIRI juga bisa dibaca:
+ * `password_kandidat` menyimpan amplop AES-GCM di samping hash bcrypt (lihat
+ * `_lib/kernel/password-box.ts`), jadi admin tetap tahu password baru setelah
+ * kandidat menggantinya — persis permintaan pemilik.
  *
- *   - `isDefault: true`  → passwordnya MEMANG 4 digit terakhir WA. Nilainya
- *                          dikembalikan apa adanya, jadi admin bisa langsung
- *                          membacanya di profil kandidat.
- *   - `isDefault: false` → kandidat sudah memilih passwordnya sendiri. Yang
- *                          ditampilkan hanya status itu; untuk mendapatkan
- *                          nilai yang bisa diteruskan, admin memakai
- *                          `resetKandidatPassword` (satu klik, hasilnya tampil).
+ * Urutan pembacaan:
+ *   1. amplop ada dan bisa dibuka → itu password sebenarnya, apa pun statusnya;
+ *   2. tidak ada amplop, tetapi baris masih default (`password_diubah !== true`)
+ *      → 4 digit terakhir WA (baris lama yang belum pernah mengganti);
+ *   3. tidak ada amplop dan password sudah diganti SEBELUM fitur ini ada →
+ *      `password: ''`, `readable: false`. Panel harus mengatakan tidak terbaca
+ *      dan menawarkan Reset, bukan menampilkan angka yang tidak berlaku.
  *
  * `hasPassword: false` menandai baris yang kolomnya kosong — keadaan yang
  * dulu mustahil dimasuki dengan cara apa pun.
@@ -505,12 +519,18 @@ export async function kandidatPasswordInfo(rawWa: string) {
   if (!wa) return { success: false, message: 'Nomor WA tidak valid.' };
   const cand = await repo.findCandidateForAuth(wa);
   if (!cand) return { success: false, message: 'Kandidat tidak ditemukan.' };
+  const stored = String(cand.password_kandidat || '');
   const isDefault = defaultPasswordAllowed(cand);
+  const dariAmplop = passwordPlainOf(stored);
+  const password = dariAmplop || (isDefault ? defaultPasswordFor(cand.no_wa || wa) : '');
   return {
     success: true,
-    isDefault,
-    hasPassword: Boolean(String(cand.password_kandidat || '')),
-    password: isDefault ? defaultPasswordFor(cand.no_wa || wa) : '',
+    // `isDefault` mengikuti NILAI yang benar-benar berlaku, bukan hanya kolom:
+    // baris beramplop yang isinya kebetulan 4 digit terakhir WA tetap "default".
+    isDefault: password ? password === defaultPasswordFor(cand.no_wa || wa) : isDefault,
+    hasPassword: Boolean(stored),
+    readable: Boolean(password),
+    password,
   };
 }
 
@@ -557,7 +577,7 @@ export async function resetKandidatPassword(rawWa: string, password?: string) {
   try {
     await repo.supabaseJson('PATCH', 'database_candidate', {
       query: { no_wa: `eq.${wa}` },
-      body: { password_kandidat: hash, password_diubah: plain !== def },
+      body: { password_kandidat: buildStoredPassword(plain, hash), password_diubah: plain !== def },
       headers: { Prefer: 'return=minimal' },
     });
     // Password dikembalikan ke ADMIN yang memanggil (aksi ini admin-only) —

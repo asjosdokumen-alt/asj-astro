@@ -299,7 +299,8 @@ describe('CandidateProfileModal', () => {
     await waitFor(() => {
       expect(mockFetch.mock.calls.some(([u]) => String(u).includes('getExistingCandidateJsonByWa'))).toBe(true);
     });
-    const candCall = mockFetch.mock.calls.find(([u]) => String(u).includes('getExistingCandidateJsonByWa'))!;
+    const candCall = mockFetch.mock.calls.find(([u]) => String(u).includes('getExistingCandidateJsonByWa'));
+    if (!candCall) throw new Error('permintaan baris kandidat tidak pernah dikirim');
     const signal = (candCall[1] as RequestInit).signal;
     if (!signal) throw new Error('fetch dipanggil tanpa AbortSignal — pembatalan tidak mungkin');
     expect(signal).toBeInstanceOf(AbortSignal);
@@ -558,10 +559,18 @@ describe('CandidateProfileModal — password login kandidat', () => {
     expectExists('Default (4 digit terakhir WA)');
   });
 
-  it('kandidat sudah mengganti → tampil status, BUKAN angka karangan', async () => {
-    routeFetch({ success: true, isDefault: false, password: '', hasPassword: true });
+  it('kandidat sudah mengganti → password BARU tetap terbaca admin', async () => {
+    routeFetch({ success: true, isDefault: false, password: 'Rahasia-9', hasPassword: true, readable: true });
     render(<CandidateProfileModal wa={mockCandidate.wa} nama="REVIN" isOpen={true} onClose={() => {}} />);
-    await waitFor(() => expectExists('Sudah diganti kandidat'));
+    await waitFor(() => expectExists('Rahasia-9'));
+    expectExists('Sudah diganti kandidat');
+    expect(screen.queryByText('••••••')).toBeNull();
+  });
+
+  it('baris lama tanpa salinan terbaca → status jujur, bukan angka karangan', async () => {
+    routeFetch({ success: true, isDefault: false, password: '', hasPassword: true, readable: false });
+    render(<CandidateProfileModal wa={mockCandidate.wa} nama="REVIN" isOpen={true} onClose={() => {}} />);
+    await waitFor(() => expectExists('Tidak terbaca (data lama)'));
     expect(screen.queryByText('6720')).toBeNull();
   });
 });

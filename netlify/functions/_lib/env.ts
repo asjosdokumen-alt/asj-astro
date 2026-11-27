@@ -38,6 +38,11 @@ const WHITELIST = new Set([
   'CLOUDINARY_URL',
   'NETLIFY_SITE_URL',
   'SESSION_SECRET',
+  // Kunci enkripsi password kandidat (`_lib/kernel/password-box.ts`). Opsional:
+  // tanpa ini kuncinya diturunkan dari SESSION_SECRET, sehingga tidak ada env
+  // baru yang wajib dipasang sebelum deploy. Dipisah supaya rotasi
+  // SESSION_SECRET tidak ikut membuat amplop password tidak terbaca.
+  'PASSWORD_ENC_KEY',
   'SUPABASE_JWT_SECRET',
   // 2026-10-21 — Neon cutover. Neon's Data API verifies tokens against a JWKS
   // URL and has no shared secret, so the backend signs EdDSA with this key and

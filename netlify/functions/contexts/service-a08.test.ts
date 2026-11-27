@@ -22,6 +22,7 @@ import bcrypt from 'bcryptjs';
 import { schemas } from '../_lib/kernel/validate';
 import { signToken } from '../_lib/session';
 import { buildPasswordPatch } from './identity/service';
+import { passwordHashOf } from '../_lib/kernel/password-box';
 import { AUTH_ACTIONS } from '../surfaces/auth';
 
 const WA = '6281234567890';
@@ -89,8 +90,12 @@ describe('A08 — changePassword PATCH body: password_diubah boolean true', () =
     // Regression inti: kolom live boolean — menulis timestamp string merusak PATCH.
     expect(r.body.password_diubah).toBe(true);
     expect(typeof r.body.password_diubah).toBe('boolean');
-    expect(r.body.password_kandidat.startsWith('$2')).toBe(true);
-    expect(await bcrypt.compare('baru-12345', r.body.password_kandidat)).toBe(true);
+    // Sejak 2026-11-27 nilai tersimpan = amplop + hash (admin harus bisa
+    // membaca password baru kandidat). bcrypt hanya menerima bagian hash.
+    expect(r.body.password_kandidat.startsWith('v1|')).toBe(true);
+    const hashBaru = passwordHashOf(r.body.password_kandidat);
+    expect(hashBaru.startsWith('$2')).toBe(true);
+    expect(await bcrypt.compare('baru-12345', hashBaru)).toBe(true);
   });
 });
 
