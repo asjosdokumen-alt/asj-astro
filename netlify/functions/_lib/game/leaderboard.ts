@@ -161,7 +161,11 @@ async function identitas(wa: string): Promise<{ nama: string; kelas: string } | 
        sebagai "(tanpa kelas)" padahal kelasnya ada. */
     const tag = /\[KELAS\s*([A-Z0-9]+)\]/i.exec(String(r.catatan_internal ?? ''));
     return {
-      nama: String(r.nama_lengkap ?? '').trim(),
+      /* HURUF BESAR (permintaan pemilik 2026-11-27): nama di papan peringkat
+         harus sama persis dengan yang dilihat admin di panel. Nama tersimpan di
+         DB sudah huruf besar, tetapi baris lama di `game_scores` sempat menyimpan
+         nama yang diketik pemain ("Rian Hari Wijaya") — terukur 9 baris. */
+      nama: String(r.nama_lengkap ?? '').trim().toUpperCase(),
       kelas: kelasKolom || (tag ? tag[1].toUpperCase() : ''),
     };
   } catch {
@@ -406,6 +410,10 @@ export async function papanPeringkat(game: unknown, limit = 50): Promise<Record<
       terlihat.add(r.no_wa);
       peringkat.push({
         ...r,
+        // Nama lama bisa tersimpan dalam huruf campur (baris sebelum
+        // `identitas()` mengambil nama dari DB). Dinormalkan saat DIBACA juga,
+        // supaya papan langsung benar tanpa menunggu perbaikan data.
+        nama: String(r.nama ?? '').trim().toUpperCase(),
         skorTampil: skorTampil(r),
         presisi: presisiBaris(r),
         loop: loopBaris(r),
