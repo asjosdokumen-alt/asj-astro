@@ -19,6 +19,30 @@ const SUPER_MAIL_LABELS: Record<string, string> = {
   tb: 'tinggi', bb: 'berat', nilai_jft_text: 'JFT', bidang_ssw_text: 'SSW', id_loker_pilihan: 'loker',
 };
 
+/**
+ * PATCH body for `updateCatatanKandidat` — murni, tanpa DB.
+ *
+ * `kelas` WAJIB ikut ditulis, bukan hanya tag `[KELAS x]` di catatan internal.
+ * Sejak migrasi 042 kelas punya KOLOM sendiri, dan `mapCandidate` membaca
+ * kolom LEBIH DULU (`kelas = kolom || tag`). Selama handler ini hanya menulis
+ * tag, setiap perubahan kelas dari profil kandidat tidak pernah terlihat:
+ * kolomnya tetap nilai lama, jadi `mapCandidate` mengembalikan nilai lama.
+ * Terukur di produksi 2026-11-27: 78 baris punya kolom terisi tanpa tag, 7
+ * baris punya tag tanpa kolom — dua sumber untuk satu fakta, dan yang menang
+ * adalah yang tidak pernah diperbarui UI.
+ *
+ * Tag tetap ditulis (klien yang menyusunnya) karena gerbang VIP/kelas masih
+ * membacanya sebagai cadangan untuk baris lama.
+ */
+export function buildCatatanPatch(data: Record<string, unknown>): Record<string, string> {
+  const patch: Record<string, string> = {};
+  if (data.catatan !== undefined) patch.catatan_admin = String(data.catatan ?? '');
+  if (data.catatanInternal !== undefined) patch.catatan_internal = String(data.catatanInternal ?? '');
+  if (data.catatanExternal !== undefined) patch.catatan_external = String(data.catatanExternal ?? '');
+  if (data.kelas !== undefined) patch.kelas = String(data.kelas ?? '').trim().toUpperCase();
+  return patch;
+}
+
 export async function handleUpdateCatatanKandidat(payload: unknown[], sessionToken?: string) {
   const guard = requireAdmin(sessionToken || '');
   if (guard.error) return guard.error;
@@ -37,9 +61,7 @@ export async function handleUpdateCatatanKandidat(payload: unknown[], sessionTok
     const row = await findCandidateByWa(String(data.wa || ''));
     if (!row) return { success: false, error: 'Kandidat tidak ditemukan.' };
     id = row.id;
-    if (data.catatan !== undefined) patch.catatan_admin = String(data.catatan ?? '');
-    if (data.catatanInternal !== undefined) patch.catatan_internal = String(data.catatanInternal ?? '');
-    if (data.catatanExternal !== undefined) patch.catatan_external = String(data.catatanExternal ?? '');
+    Object.assign(patch, buildCatatanPatch(data));
     if (!Object.keys(patch).length) return { success: false, error: 'Tidak ada catatan untuk disimpan.' };
   } else {
     // Legacy positional format — id boleh id_kandidat (ASJ#####) atau id numerik

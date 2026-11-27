@@ -14,7 +14,7 @@
 import { describe, it, expect } from 'vitest';
 import { mapCandidate, toKandidatView } from '../_lib/db/candidates';
 import { signToken } from '../_lib/session';
-import { handleUpdateCatatanKandidat, buildKandidatSuperPatch } from './registry/service';
+import { handleUpdateCatatanKandidat, buildKandidatSuperPatch, buildCatatanPatch } from './registry/service';
 
 const kandidatA = signToken({ role: 'kandidat', wa: '6281111111111' });
 
@@ -168,5 +168,54 @@ describe('registry — buildKandidatSuperPatch parity legacy super-edit (A03)', 
     );
     // `[VIP]` kanonikal dihapus, `[vip]` (bukan tag) UTUH.
     expect(b.catatan_internal).toBe('[vip] catatan');
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   KELAS: kolom vs tag — dua sumber, satu fakta (2026-11-27)
+   ────────────────────────────────────────────────────────────────────────────
+   Cacat yang dijaga: `mapCandidate` membaca KOLOM `kelas` lebih dulu
+   (`kelas = kolom || tag`), tetapi `updateCatatanKandidat` hanya menulis TAG
+   `[KELAS x]` di catatan internal. Akibatnya mengubah kelas dari profil
+   kandidat tidak pernah terlihat — kolomnya tetap nilai lama.
+   Terukur di produksi: 78 baris punya kolom tanpa tag, 7 baris punya tag tanpa
+   kolom.
+
+   Dua lapis, sengaja:
+     1. presedens — kolom memang yang menang, jadi ia WAJIB ikut ditulis;
+     2. patch     — `kelas` hanya ikut bila pemanggil mengirimnya, supaya jalur
+        lain (EditCandidateModal: `{wa, catatan}`) tidak menghapus kelas.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('mapCandidate — kolom kelas menang atas tag (alasan patch wajib menulis kolom)', () => {
+  it('kolom terisi + tag berbeda → kolom yang dipakai', () => {
+    const c = mapCandidate({ kelas: 'J', catatan_internal: '[VIP] [KELAS I]' });
+    expect(c.kelas).toBe('J');
+  });
+
+  it('kolom kosong → tag dipakai (baris lama tetap punya kelas)', () => {
+    const c = mapCandidate({ kelas: '', catatan_internal: '[VIP] [KELAS H]' });
+    expect(c.kelas).toBe('H');
+  });
+});
+
+describe('buildCatatanPatch — kelas ikut ditulis, dan hanya bila dikirim', () => {
+  it('membawa kelas dalam huruf besar', () => {
+    expect(buildCatatanPatch({ catatanInternal: '[VIP] [KELAS i]', kelas: 'i' }).kelas).toBe('I');
+  });
+
+  it('TIDAK menyentuh kelas bila pemanggil tidak mengirimnya', () => {
+    const patch = buildCatatanPatch({ catatan: 'catatan tabel' });
+    expect('kelas' in patch).toBe(false);
+    expect(patch.catatan_admin).toBe('catatan tabel');
+  });
+
+  it('kelas kosong = menghapus kelas, bukan diabaikan', () => {
+    const patch = buildCatatanPatch({ catatanInternal: '[VIP]', kelas: '' });
+    expect(patch.kelas).toBe('');
+  });
+
+  it('catatan internal/external tetap ikut seperti sebelumnya', () => {
+    const patch = buildCatatanPatch({ catatanInternal: 'a', catatanExternal: 'b', kelas: 'G' });
+    expect(patch).toEqual({ catatan_internal: 'a', catatan_external: 'b', kelas: 'G' });
   });
 });

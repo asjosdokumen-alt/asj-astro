@@ -354,7 +354,10 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
       // silent, satu kegagalan muncul dua kali.
       const out = (await api.secure(
         'updateCatatanKandidat',
-        [{ wa: data.wa, catatanInternal: intNote, catatanExternal: extNote }],
+        // `kelas` dikirim terpisah dari tag: sejak migrasi 042 `mapCandidate`
+        // membaca KOLOM lebih dulu, jadi menulis tag saja membuat perubahan
+        // kelas tidak pernah terlihat (78 baris produksi terukur 2026-11-27).
+        [{ wa: data.wa, catatanInternal: intNote, catatanExternal: extNote, kelas }],
         { onSessionInvalid: 'throw', silent: true },
       )) as { success?: boolean; error?: string };
       if (out && out.success) {
