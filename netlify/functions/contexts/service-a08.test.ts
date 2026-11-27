@@ -93,3 +93,51 @@ describe('A08 — changePassword PATCH body: password_diubah boolean true', () =
     expect(await bcrypt.compare('baru-12345', r.body.password_kandidat)).toBe(true);
   });
 });
+
+/* ────────────────────────────────────────────────────────────────────────────
+   resetPasswordKandidat — ADMIN ONLY (2026-11-27)
+
+   Aksi ini SENGAJA berbeda dari `gantiPasswordKandidat`: ia tidak menuntut
+   password lama (itulah gunanya — akun yang terkunci), jadi batas keamanannya
+   harus ada di sesi ADMIN. Kalau penjaga ini hilang, siapa pun yang punya
+   nomor WA seorang kandidat bisa mengambil alih akunnya.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('resetPasswordKandidat — hanya sesi admin yang boleh lewat', () => {
+  const act = (args: unknown[], token?: string) =>
+    asRec(AUTH_ACTIONS.resetPasswordKandidat(args, token || ''));
+
+  it('pemanggil tanpa sesi ditolak sebelum menyentuh database', async () => {
+    const r = await act([WA]);
+    expect(r.sessionInvalid).toBe(true);
+    expect(r.success).toBe(false);
+  });
+
+  it('sesi KANDIDAT ditolak — kandidat tidak boleh me-reset akun mana pun', async () => {
+    const tok = signToken({ role: 'kandidat', wa: WA, kind: 'session' });
+    const r = await act([WA], tok);
+    expect(r.sessionInvalid).toBe(true);
+  });
+
+  it('token penyegar (refresh) ditolak — bukan kredensial untuk aksi tulis', async () => {
+    const rt = signToken({ role: 'admin', name: 'AGUS', kind: 'refresh' });
+    const r = await act([WA], rt);
+    expect(r.sessionInvalid).toBe(true);
+  });
+});
+
+describe('getKandidatPasswordInfo — pembacaan password juga admin-only', () => {
+  const act = (args: unknown[], token?: string) =>
+    asRec(AUTH_ACTIONS.getKandidatPasswordInfo(args, token || ''));
+
+  it('tanpa sesi ditolak — password tidak boleh bisa ditebak dari nomor WA', async () => {
+    const r = await act([WA]);
+    expect(r.sessionInvalid).toBe(true);
+    expect(r.success).toBe(false);
+  });
+
+  it('sesi kandidat lain ditolak', async () => {
+    const tok = signToken({ role: 'kandidat', wa: WA2, kind: 'session' });
+    const r = await act([WA], tok);
+    expect(r.sessionInvalid).toBe(true);
+  });
+});

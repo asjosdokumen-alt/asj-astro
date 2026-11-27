@@ -4,14 +4,13 @@
  * Other contexts and surfaces import ONLY from index.ts.
  */
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 
 import { attachBerkasBio } from '../../_lib/db/berkas';
 import { masterIdentityPatch } from '../../_lib/db/identity-sync';
 import { log } from '../../_lib/kernel/log';
 import { safeError } from '../../_lib/kernel/errors';
 import { guardPayload, indexLike, ignored, optionalTextOrEmpty } from '../../_lib/kernel/guard';
-import { requireAdmin } from '../identity';
+import { requireAdmin, defaultPasswordFor } from '../identity';
 import { emit } from '../../_lib/kernel/events';
 import { mapCandidate } from '../../_lib/db/candidates';
 import { findCandidateByWa, nextCandidateId } from '../../_lib/candidate-helpers';
@@ -122,9 +121,15 @@ async function syncCandidateDariForm(f: Record<string, unknown>, status: string)
     } else if (codeJob) {
       base.id_kandidat = await nextCandidateId();
       base.no_wa = wa;
-      // H6 fix: password default acak (bukan 4 digit terakhir WA yang mudah
-      // ditebak) — dikembalikan ke admin untuk diteruskan ke kandidat.
-      const generatedPassword = String(crypto.randomInt(100000, 1000000));
+      /* Password login untuk baris yang LAHIR dari persetujuan Mail.
+         Dulu angka ACAK 6 digit yang dikembalikan sebagai `generatedPassword`
+         tetapi tidak pernah ditampilkan di UI mana pun — hasilnya akun yang
+         mustahil dimasuki, dan tidak ada jalan pulih karena ganti password
+         menuntut password lama (laporan pemilik 2026-11-27). Sekarang memakai
+         password default yang memang dijanjikan aplikasi: 4 digit terakhir
+         nomor WA. `password_diubah = false` menandai "masih default", sehingga
+         login menerima nilai itu (lihat `defaultPasswordFor`). */
+      const generatedPassword = defaultPasswordFor(wa);
       base.password_kandidat = bcrypt.hashSync(generatedPassword, 10);
       base.password_diubah = false;
       lastGenerated = generatedPassword;

@@ -39,6 +39,8 @@ const ACTION_TO_SURFACE: Record<string, SurfaceLoader> = {
   refreshKandidatSession:() => import('./auth').then(m => m.AUTH_ACTIONS),
   daftarKandidat:       () => import('./auth').then(m => m.AUTH_ACTIONS),
   gantiPasswordKandidat:() => import('./auth').then(m => m.AUTH_ACTIONS),
+  resetPasswordKandidat:() => import('./auth').then(m => m.AUTH_ACTIONS),
+  getKandidatPasswordInfo:() => import('./auth').then(m => m.AUTH_ACTIONS),
   registerFcmToken:     () => import('./auth').then(m => m.AUTH_ACTIONS),
   logout:               () => import('./auth').then(m => m.AUTH_ACTIONS),
 

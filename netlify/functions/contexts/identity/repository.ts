@@ -65,6 +65,13 @@ export interface CandidateAuth {
   no_wa: string;
   nama_lengkap: string;
   password_kandidat: string;
+  /**
+   * `false`/NULL = baris ini masih memakai password default (4 digit terakhir
+   * WA); `true` = kandidat sudah memilih passwordnya sendiri. Dibaca
+   * `defaultPasswordAllowed()` di service, dan kolomnya ikut `CAND_AUTH_COLS` —
+   * kalau salah satu lupa diperbarui, fallback default diam-diam mati.
+   */
+  password_diubah?: boolean | null;
   [key: string]: unknown;
 }
 

@@ -65,6 +65,16 @@ export default function InputManualModal() {
   const [berat, setBerat] = useState('');
   const [pendidikan, setPendidikan] = useState('');
   const [saving, setSaving] = useState(false);
+  /* Password login kandidat (2026-11-27).
+     Sebelum ini password dibuat server sebagai angka ACAK yang tidak pernah
+     ditampilkan, jadi kandidat yang didaftarkan lewat modal ini tidak bisa
+     login sama sekali. Sekarang nilainya terlihat dan bisa ditentukan admin;
+     default-nya 4 digit terakhir No. WA — aturan yang sudah dipakai
+     sehari-hari (`login.pass_hint_reg`).
+     `passwordTouched` menjaga ketikan admin tidak ditimpa saat ia memperbaiki
+     nomor WA-nya. */
+  const [password, setPassword] = useState('');
+  const [passwordTouched, setPasswordTouched] = useState(false);
 
   // File states
   const [photo, setPhoto] = useState<File | null>(null);
@@ -125,6 +135,10 @@ export default function InputManualModal() {
       const payload = {
         nama: nama.trim(),
         wa: wa.trim(),
+        // Kosong → server memakai 4 digit terakhir WA (lihat
+        // `defaultPasswordFor`). Dikirim apa adanya supaya admin yang mengetik
+        // password sendiri tidak "dibetulkan" menjadi default.
+        password: password.trim(),
         // Dulu `loker.trim() || 'UMUM'`. 'UMUM' BUKAN kategori — kode job yang
         // sah hanya `TG<n>ASJ` (Tokutei Ginou) dan `GJ<n>ASJ` (Magang), lihat
         // `JOB_CODE_PREFIX` di contexts/jobs/repository.ts. Sentinel itu
@@ -149,7 +163,7 @@ export default function InputManualModal() {
       const data = (await api.secure('simpanKandidatDanUpload', [payload], {
         onSessionInvalid: 'throw',
         silent: true,
-      })) as { success?: boolean; error?: string };
+      })) as { success?: boolean; error?: string; generatedPassword?: string };
       if (!data || !data.success) {
         showToast((data && data.error) || 'Gagal menyimpan kandidat.', 'error');
         return;
@@ -178,10 +192,16 @@ export default function InputManualModal() {
           showToast('Gagal upload ' + d.type + '.', 'error');
         }
       }
-      showToast('Kandidat berhasil disimpan!', 'success');
+      showToast(
+        data.generatedPassword
+          ? `Kandidat disimpan. Password login: ${data.generatedPassword}`
+          : 'Kandidat berhasil disimpan!',
+        'success',
+      );
       window.dispatchEvent(new CustomEvent('candidates-changed', { detail: { wa: wa.trim() } }));
       setNama(''); setWa(''); setLoker(''); setGender(''); setUsia('');
       setTinggi(''); setBerat(''); setPendidikan('');
+      setPassword(''); setPasswordTouched(false);
       setPhoto(null); setCv(null); setJft(null); setSsw(null);
       setExtraDocs([{ type: 'PAS PHOTO', file: null }]);
       onClose();
@@ -236,11 +256,26 @@ export default function InputManualModal() {
               <input type="text" id="im-nama" value={nama} onInput={(e) => setNama((e.target as HTMLInputElement).value)}
                 required class="min-h-11 w-full p-2.5 rounded-lg bg-black/60 border border-slate-700 text-white text-sm outline-none focus:border-sky-500 transition" /></div>
             <div><label class="block text-xs font-bold text-slate-400 mb-1" for="im-wa">{t("admin.manual_wa")}</label>
-              <input type="tel" id="im-wa" value={wa} onInput={(e) => setWa((e.target as HTMLInputElement).value)}
+              <input type="tel" id="im-wa" value={wa} onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                setWa(v);
+                // Password default mengikuti nomor: 4 digit terakhir. Hanya
+                // mengisi otomatis SELAMA admin belum mengetik passwordnya
+                // sendiri, supaya ketikan itu tidak tertimpa.
+                if (!passwordTouched) setPassword(v.replace(/\D/g, '').slice(-4));
+              }}
                 required placeholder="08..." class="min-h-11 w-full p-2.5 rounded-lg bg-black/60 border border-slate-700 text-white text-sm outline-none focus:border-sky-500 transition" /></div>
             <div><label class="block text-xs font-bold text-slate-400 mb-1" for="im-job">{t("admin.manual_job")}</label>
               <input type="text" id="im-job" value={loker} onInput={(e) => setLoker((e.target as HTMLInputElement).value)}
                 placeholder={t("admin.ph_kode_job")} class="min-h-11 w-full p-2.5 rounded-lg bg-black/60 border border-slate-700 text-white text-sm outline-none focus:border-sky-500 transition" /></div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1" for="im-password">{t("admin.manual_password")}</label>
+              <input type="text" id="im-password" value={password} autocomplete="off"
+                onInput={(e) => { setPassword((e.target as HTMLInputElement).value); setPasswordTouched(true); }}
+                minLength={4}
+                class="min-h-11 w-full p-2.5 rounded-lg bg-black/60 border border-slate-700 text-white text-sm font-mono outline-none focus:border-sky-500 transition" />
+              <p class="mt-1 text-[11px] text-slate-500">{t("admin.manual_password_hint")}</p>
+            </div>
 
             {/* Physical data */}
             <div class="grid grid-cols-2 gap-3">

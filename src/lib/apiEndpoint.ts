@@ -23,6 +23,8 @@ const SURFACE_ENDPOINTS: Record<string, string> = {
   refreshKandidatSession: '/.netlify/functions/auth',
   daftarKandidat: '/.netlify/functions/auth',
   gantiPasswordKandidat: '/.netlify/functions/auth',
+  resetPasswordKandidat: '/.netlify/functions/auth',
+  getKandidatPasswordInfo: '/.netlify/functions/auth',
   registerFcmToken: '/.netlify/functions/auth',
 
   // Public

@@ -163,6 +163,21 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
   const [kelas, setKelas] = useState('');
   // B03: preview dokumen inline — parity legacy un()/bukaPreviewDokumen di #modal-cv.
   const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
+  /* Password login kandidat (2026-11-27).
+     Kenapa ada di sini: kandidat yang didaftarkan admin tidak bisa login sama
+     sekali — password dibuat server dan tidak pernah ditampilkan di layar mana
+     pun, sementara `gantiPasswordKandidat` menuntut password LAMA. Tanpa tombol
+     ini satu-satunya jalan pulih adalah UPDATE langsung ke database.
+     Nilai awalnya 4 digit terakhir WA, yaitu aturan yang sudah dipakai admin
+     sehari-hari; admin boleh menimpanya sebelum menekan Reset. */
+  const [pwValue, setPwValue] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  /* Status password login yang DIBACA dari server (admin-only).
+     `isDefault: true` berarti passwordnya benar-benar 4 digit terakhir WA, dan
+     nilainya ditampilkan apa adanya. Setelah kandidat mengganti sendiri yang
+     tersimpan hanya hash bcrypt — tidak bisa dibalik — jadi panel menampilkan
+     statusnya, bukan nilai palsu. */
+  const [pwInfo, setPwInfo] = useState<{ isDefault: boolean; password: string; hasPassword: boolean } | null>(null);
   /* Exit window (2026-09-28) — see `useOverlayPresence`. */
   const previewP = useOverlayPresence(preview);
   const { containerRef, onBackdropClick } = useOverlay({ open: isOpen || closing, onClose, closing });
@@ -174,6 +189,39 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
     candidate && typeof candidate === 'object' && Object.keys(candidate).length > 0
       ? candidate
       : null;
+
+  const targetWa = String(seed?.wa || wa || '').trim();
+
+  /* Status password login dibaca saat modal dibuka (admin-only). Dibaca
+     TERPISAH dari baris kandidat karena `password_kandidat` tidak pernah ikut
+     proyeksi daftar — dan memang tidak boleh: hash tidak ada gunanya di layar.
+     Yang ditampilkan hanya dua keadaan yang bisa dipastikan (lihat
+     `kandidatPasswordInfo`). */
+  useEffect(() => {
+    if (!isOpen || !targetWa) {
+      setPwInfo(null);
+      return;
+    }
+    let alive = true;
+    api
+      .secure('getKandidatPasswordInfo', [targetWa], { onSessionInvalid: 'throw', silent: true })
+      .then((raw) => {
+        const r = raw as { success?: boolean; isDefault?: boolean; password?: string; hasPassword?: boolean };
+        if (!alive || !r || r.success === false) return;
+        setPwInfo({
+          isDefault: r.isDefault === true,
+          password: String(r.password || ''),
+          hasPassword: r.hasPassword === true,
+        });
+      })
+      .catch(() => {
+        /* Status tidak terbaca: bagian password tetap berguna (reset), dan
+           menampilkan tebakan akan lebih buruk daripada menampilkan kosong. */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, targetWa]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -192,6 +240,8 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
       const noteKelas =
         (String(c.catatanInt ?? c.catatanInternal ?? '').match(/\[KELAS\s*([A-Z0-9]+)\]/i) || [])[1] || '';
       setKelas(String((c.kelas as string) || noteKelas).trim());
+      // Default password = 4 digit terakhir WA (lihat `defaultPasswordFor`).
+      setPwValue(String(c.wa || wa || '').replace(/\D/g, '').slice(-4));
     };
     if (seed) {
       apply(seed);
@@ -321,6 +371,41 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
       showToast(t('alert.network') + (e instanceof Error ? e.message : String(e)), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  /**
+   * Reset password login kandidat (admin-only).
+   *
+   * Sesi lama kandidat dicabut di server sebelum password ditulis, jadi kalau
+   * balasannya sukses tidak ada token lama yang masih hidup. Nilai yang
+   * dipasang dikembalikan server dan DISIMPAN di layar — tanpa itu admin hanya
+   * menukar satu rahasia yang tidak diketahui dengan rahasia lain yang tidak
+   * diketahui.
+   */
+  const handleResetPassword = async () => {
+    const target = String(data?.wa || wa || '').trim();
+    if (!target) return;
+    setPwBusy(true);
+    try {
+      const out = (await api.secure('resetPasswordKandidat', [target, pwValue.trim()], {
+        onSessionInvalid: 'throw',
+        silent: true,
+      })) as { success?: boolean; password?: string; isDefault?: boolean; message?: string };
+      if (out?.success) {
+        const plain = String(out.password || pwValue.trim());
+        setPwValue(plain);
+        // Keadaan di layar harus langsung berubah: admin baru saja menetapkan
+        // password ini, jadi ia TIDAK perlu menutup-buka modal untuk melihatnya.
+        setPwInfo({ isDefault: out.isDefault === true, password: plain, hasPassword: true });
+        showToast(`${t('ui.pw_reset_ok')}: ${plain}`, 'success');
+      } else {
+        showToast(String(out?.message || t('ui.pw_reset_failed')), 'error');
+      }
+    } catch (e) {
+      showToast(`${t('alert.network')}${e instanceof Error ? e.message : String(e)}`, 'error');
+    } finally {
+      setPwBusy(false);
     }
   };
 
@@ -573,6 +658,73 @@ export default function CandidateProfileModal({ wa, nama, isOpen, onClose, candi
             >
               <Icon name="file-alt" /> {t('ui.cv_download_biodata_word')}
             </button>
+
+            {/* 5b. Password login kandidat — jalan pulih untuk akun terkunci.
+                Dulu tidak ada sama sekali: password dibuat server dan tidak
+                pernah ditampilkan, sementara ganti password menuntut password
+                lama. Kandidat yang didaftarkan admin karena itu mustahil masuk
+                ke /ai-cv (laporan pemilik 2026-11-27). */}
+            <div class="mb-4 p-4 bg-slate-800/30 rounded-xl border border-slate-700/30">
+              <h3 class="text-xs font-bold text-sky-400 mb-1 uppercase">{t('ui.pw_login_title')}</h3>
+              <p class="text-[11px] text-slate-500 mb-2">{t('ui.pw_login_hint')}</p>
+
+              {/* Nilai yang bisa dibaca admin — tanpa ini admin harus menebak
+                  dan kandidat yang lupa passwordnya tidak bisa ditolong. */}
+              <div class="flex items-center gap-2 flex-wrap mb-2">
+                <span class="text-[11px] uppercase text-slate-500">{t('ui.pw_label')}</span>
+                {pwInfo === null ? (
+                  <span class="text-[11px] text-slate-600">…</span>
+                ) : pwInfo.isDefault && pwInfo.password ? (
+                  <>
+                    <code class="text-lg font-bold text-white font-mono tracking-wider">{pwInfo.password}</code>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                      {t('ui.pw_default_chip')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(pwInfo.password).then(
+                          () => showToast(t('ui.pw_copied'), 'success'),
+                          () => showToast(t('ui.pw_copied'), 'success'),
+                        );
+                      }}
+                      class="min-h-9 px-3 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded text-[11px] font-bold transition"
+                    >
+                      {t('ui.pw_copy')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <code class="text-lg font-bold text-white font-mono tracking-wider">••••••</code>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                      {t('ui.pw_changed_chip')}
+                    </span>
+                  </>
+                )}
+              </div>
+              {pwInfo && !pwInfo.isDefault && (
+                <p class="text-[11px] text-slate-500 mb-2">{t('ui.pw_changed_hint')}</p>
+              )}
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={pwValue}
+                  onInput={(e) => setPwValue((e.target as HTMLInputElement).value)}
+                  aria-label={t('ui.pw_login_title')}
+                  autocomplete="off"
+                  class="min-h-11 flex-1 p-2.5 rounded-lg bg-black/60 border border-slate-700 text-white text-sm font-mono outline-none focus:border-sky-500 transition"
+                />
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={pwBusy || !pwValue.trim()}
+                  class="min-h-11 px-4 py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-60 text-white rounded-lg text-sm font-bold transition flex items-center justify-center gap-2"
+                >
+                  {pwBusy ? <><Icon spin name="spinner" /> {t('ui.saving')}</> : <><Icon name="key" /> {t('ui.pw_reset_btn')}</>}
+                </button>
+              </div>
+            </div>
 
 
             {/* 6. Evaluasi Kandidat (VIP Toggle) */}

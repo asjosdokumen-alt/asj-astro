@@ -100,6 +100,10 @@ import {
   isOwnerOrAdmin,
   registerKandidat,
   changePassword,
+  loginKandidat,
+  resetKandidatPassword,
+  kandidatPasswordInfo,
+  defaultPasswordFor,
 } from './service';
 import { signToken, verifyToken } from '../../_lib/session';
 
@@ -512,5 +516,146 @@ describe('registerFcmToken — batas perangkat', () => {
 
     expect(revoked.fcmDeleted).toEqual([]);
     vi.doUnmock('./repository');
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   PASSWORD DEFAULT = 4 DIGIT TERAKHIR WA — 2026-11-27
+   ────────────────────────────────────────────────────────────────────────────
+   Cacat yang dijaga (laporan pemilik, kandidat ASJ10018): kandidat yang
+   didaftarkan ADMIN tidak bisa login sama sekali. Kedua jalur pembuatan
+   menyimpan hash dari angka ACAK yang tidak pernah ditampilkan, sementara
+   aplikasinya sendiri menjanjikan "Password = 4 digit terakhir WA". Tidak ada
+   jalan pulih: `changePassword` menuntut password LAMA.
+
+   Yang diuji di sini adalah KONTRAK-nya, bukan implementasinya:
+     1. baris yang belum pernah ganti password → 4 digit terakhir WA berlaku;
+     2. baris yang passwordnya sudah diganti → HANYA password sendiri;
+     3. admin bisa me-reset, dan reset mengembalikan nilai yang bisa diteruskan.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('password default kandidat — 4 digit terakhir WA', () => {
+  const WA = '6287720572142';
+
+  it('defaultPasswordFor mengambil 4 digit terakhir dari bentuk apa pun', () => {
+    expect(defaultPasswordFor('6287720572142')).toBe('2142');
+    expect(defaultPasswordFor('0877-2057-2142')).toBe('2142');
+    expect(defaultPasswordFor('+62 877 2057 2142')).toBe('2142');
+  });
+
+  it('KONTROL: hash acak yang tak diketahui siapa pun tetap bisa dimasuki dengan 4 digit terakhir', async () => {
+    // Persis keadaan produksi: password_kandidat berisi hash angka 6 digit yang
+    // tidak pernah ditampilkan ke admin maupun kandidat.
+    revoked.existingCandidate = {
+      id: 1, no_wa: WA, nama_lengkap: 'ZAKY RAMADHANI',
+      password_kandidat: await bcrypt.hash('481920', 10),
+      password_diubah: false,
+    };
+    const r = await loginKandidat(WA, '2142');
+    expect(r.success).toBe(true);
+    expect(r.wa).toBe(WA);
+  });
+
+  it('baris tanpa password sama sekali (kolom kosong) juga bisa masuk dengan 4 digit terakhir', async () => {
+    revoked.existingCandidate = { id: 2, no_wa: WA, nama_lengkap: 'TANPA PASSWORD', password_kandidat: '', password_diubah: false };
+    expect((await loginKandidat(WA, '2142')).success).toBe(true);
+  });
+
+  it('4 digit yang SALAH tetap ditolak', async () => {
+    revoked.existingCandidate = { id: 3, no_wa: WA, nama_lengkap: 'X', password_kandidat: await bcrypt.hash('481920', 10), password_diubah: false };
+    expect((await loginKandidat(WA, '2143')).success).toBe(false);
+    expect((await loginKandidat(WA, '')).success).toBe(false);
+  });
+
+  it('setelah kandidat MENGGANTI password, 4 digit terakhir WA tidak berlaku lagi', async () => {
+    revoked.existingCandidate = {
+      id: 4, no_wa: WA, nama_lengkap: 'SUDAH GANTI',
+      password_kandidat: await bcrypt.hash('rahasia-sendiri', 10),
+      password_diubah: true,
+    };
+    expect((await loginKandidat(WA, '2142')).success).toBe(false);
+    expect((await loginKandidat(WA, 'rahasia-sendiri')).success).toBe(true);
+  });
+
+  it('reset oleh admin: default 4 digit terakhir, ditandai "masih default", sesi lama dicabut', async () => {
+    revoked.existingCandidate = { id: 5, no_wa: WA, nama_lengkap: 'ZAKY', password_kandidat: await bcrypt.hash('481920', 10), password_diubah: true };
+    const r = await resetKandidatPassword('0877-2057-2142');
+    expect(r).toEqual({ success: true, password: '2142', isDefault: true });
+    const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
+    expect(body.password_diubah).toBe(false);
+    expect(await bcrypt.compare('2142', String(body.password_kandidat))).toBe(true);
+    // Sesi lama tidak boleh hidup setelah password diganti.
+    expect(revoked.subjects.has(`kandidat:${WA}`)).toBe(true);
+  });
+
+  it('reset dengan password pilihan admin menutup jalur 4 digit terakhir', async () => {
+    revoked.existingCandidate = { id: 6, no_wa: WA, nama_lengkap: 'ZAKY', password_kandidat: '', password_diubah: false };
+    const r = await resetKandidatPassword(WA, 'abc123');
+    expect(r).toEqual({ success: true, password: 'abc123', isDefault: false });
+    const body = revoked.candidatePatches.at(-1) as Record<string, unknown>;
+    expect(body.password_diubah).toBe(true);
+    expect(await bcrypt.compare('abc123', String(body.password_kandidat))).toBe(true);
+  });
+
+  it('reset menolak password terlalu pendek dan tidak menulis apa pun', async () => {
+    revoked.existingCandidate = { id: 7, no_wa: WA, nama_lengkap: 'ZAKY', password_kandidat: '', password_diubah: false };
+    const r = await resetKandidatPassword(WA, '12');
+    expect(r.success).toBe(false);
+    expect(revoked.candidatePatches).toHaveLength(0);
+  });
+
+  it('reset menolak kandidat yang tidak ada — tanpa menulis dan tanpa mencabut sesi', async () => {
+    revoked.existingCandidate = null;
+    const r = await resetKandidatPassword(WA);
+    expect(r.success).toBe(false);
+    expect(revoked.candidatePatches).toHaveLength(0);
+    expect(revoked.subjects.size).toBe(0);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   kandidatPasswordInfo — yang boleh DIBACA panel admin (2026-11-27)
+   ────────────────────────────────────────────────────────────────────────────
+   Permintaan pemilik: password kandidat harus terlihat di profil panel admin,
+   "siapa tahu mereka lupa". `password_kandidat` adalah hash bcrypt — tidak bisa
+   dibalik — jadi yang bisa dijanjikan hanya dua keadaan, dan keduanya diuji di
+   sini: nilai default yang memang diketahui, dan status "sudah diganti" yang
+   TIDAK boleh berpura-pura mengembalikan nilai.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('kandidatPasswordInfo — hanya keadaan yang bisa dipastikan', () => {
+  const WA = '6287720572142';
+
+  it('baris yang masih default → password 4 digit terakhir dikembalikan apa adanya', async () => {
+    revoked.existingCandidate = {
+      id: 11, no_wa: WA, nama_lengkap: 'ZAKY',
+      password_kandidat: await bcrypt.hash('481920', 10),
+      password_diubah: false,
+    };
+    expect(await kandidatPasswordInfo(WA)).toEqual({
+      success: true, isDefault: true, hasPassword: true, password: '2142',
+    });
+  });
+
+  it('baris tanpa password → tetap dilaporkan "default", bukan kosong tanpa penjelasan', async () => {
+    revoked.existingCandidate = { id: 12, no_wa: WA, nama_lengkap: 'X', password_kandidat: '', password_diubah: false };
+    const r = await kandidatPasswordInfo(WA);
+    expect(r.isDefault).toBe(true);
+    expect(r.password).toBe('2142');
+    expect(r.hasPassword).toBe(false);
+  });
+
+  it('baris yang passwordnya SUDAH diganti → tidak mengarang nilai', async () => {
+    revoked.existingCandidate = {
+      id: 13, no_wa: WA, nama_lengkap: 'Y',
+      password_kandidat: await bcrypt.hash('rahasia-sendiri', 10),
+      password_diubah: true,
+    };
+    expect(await kandidatPasswordInfo(WA)).toEqual({
+      success: true, isDefault: false, hasPassword: true, password: '',
+    });
+  });
+
+  it('kandidat yang tidak ada → success:false', async () => {
+    revoked.existingCandidate = null;
+    expect((await kandidatPasswordInfo(WA)).success).toBe(false);
   });
 });

@@ -4,7 +4,8 @@
  *
  * Handles: checkAdminMaster, checkAdminPersonal, refreshAdminSession,
  *          loginKandidat, refreshKandidatSession, daftarKandidat,
- *          gantiPasswordKandidat, registerFcmToken, logout
+ *          gantiPasswordKandidat, resetPasswordKandidat, registerFcmToken,
+ *          logout
  *
  * Surface-specific routing enables concurrent scaling:
  * auth requests don't block AI or document processing.
@@ -15,5 +16,6 @@ import { AUTH_ACTIONS } from './surfaces/auth.js';
 export default adapt(makeSurfaceHandler(AUTH_ACTIONS, [
   'checkAdminMaster', 'checkAdminPersonal', 'refreshAdminSession',
   'loginKandidat', 'refreshKandidatSession', 'daftarKandidat',
-  'gantiPasswordKandidat', 'registerFcmToken', 'logout',
+  'gantiPasswordKandidat', 'resetPasswordKandidat', 'getKandidatPasswordInfo',
+  'registerFcmToken', 'logout',
 ]));

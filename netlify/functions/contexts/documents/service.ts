@@ -3,7 +3,6 @@
  *
  * Other contexts and surfaces import ONLY from index.ts.
  */
-import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import {
   normalizeWa,
@@ -27,7 +26,7 @@ import {
   // §5.1. Same shape `catalog/service.ts` already uses.
   storageUrl,
 } from "./repository";
-import { requireRole, isOwnerOrAdmin } from "../identity";
+import { requireRole, isOwnerOrAdmin, defaultPasswordFor } from "../identity";
 import { emit } from "../../_lib/kernel/events";
 import { syncFormMailDariUpload } from "../applications";
 import { cacheClear } from "../../_lib/cache";
@@ -763,9 +762,19 @@ export async function handleSimpanKandidatDanUpload(
       }
     }
     const now = new Date().toISOString();
-    // H6 fix: password default acak (bukan 4 digit terakhir WA yang mudah
-    // ditebak) — dikembalikan ke admin untuk diteruskan ke kandidat.
-    const generatedPassword = String(crypto.randomInt(100000, 1000000));
+    /* Password login kandidat.
+       Dulu: angka ACAK 6 digit, di-hash, dan dikembalikan sebagai
+       `generatedPassword` — tetapi tidak ada komponen UI yang membacanya, jadi
+       kandidat yang didaftarkan admin tidak pernah bisa login dan admin tidak
+       punya apa pun untuk diteruskan (laporan pemilik 2026-11-27, ASJ10018).
+       Sekarang: admin boleh menentukan sendiri lewat `d.password`; kalau tidak,
+       yang dipakai adalah password default yang SUDAH dijanjikan aplikasi
+       (`login.pass_hint_reg`) — 4 digit terakhir nomor WA. Nilainya tetap
+       dikembalikan supaya layar bisa menampilkannya. */
+    const generatedPassword =
+      String(d.password || "").trim() || defaultPasswordFor(wa);
+    if (generatedPassword.length < 4)
+      return { success: false, error: "Password minimal 4 karakter." };
     const hash = bcrypt.hashSync(generatedPassword, 10);
     const candBody: Record<string, any> = {
       id_kandidat: idKand,
@@ -785,7 +794,9 @@ export async function handleSimpanKandidatDanUpload(
       ssw: fileUrls.SSW || "",
       file_cv: fileUrls.CV || "",
       password_kandidat: hash,
-      password_diubah: false,
+      // `false` = "masih memakai password default", sehingga 4 digit terakhir
+      // WA ikut berlaku di login. Password pilihan admin menutup jalur itu.
+      password_diubah: generatedPassword !== defaultPasswordFor(wa),
       created_at: now,
       updated_at: now,
     };

@@ -412,7 +412,7 @@ async function dispatchAction(
 function isMutatingAction(action: string): boolean {
   const MUTATING = new Set([
     // Auth
-    'daftarKandidat', 'gantiPasswordKandidat', 'loginKandidat',
+    'daftarKandidat', 'gantiPasswordKandidat', 'resetPasswordKandidat', 'loginKandidat',
     // Jobs
     'simpanJobBaru', 'editLokerFull', 'ubahStatusJob',
     'hapusJobData', 'updateTahapanDbJob', 'updateDokumenShare',

@@ -307,6 +307,39 @@ export async function refreshAdminSession(refreshToken: string) {
 
 // ── Candidate auth ───────────────────────────────────────────────────────────
 
+/**
+ * Password default kandidat = **4 digit terakhir nomor WA**.
+ *
+ * Ini BUKAN default baru: itu janji yang sudah tertulis di aplikasi
+ * (`login.pass_hint_reg` = "Password = 4 digit terakhir WA", `changepass.hint`
+ * memakai kalimat yang sama sebagai pembanding), dan itu yang dikatakan admin
+ * ke setiap kandidat. Sampai 2026-11-27 janji itu tidak benar untuk satu pun
+ * baris yang dibuat admin: kedua jalur pembuatan kandidat menyimpan hash dari
+ * angka ACAK 6 digit yang tidak pernah ditampilkan ke siapa pun — balasannya
+ * memang membawa `generatedPassword`, tetapi tidak ada satu pun komponen UI
+ * yang membacanya. Akibatnya kandidat yang didaftarkan admin tidak bisa login
+ * sama sekali, dan tidak ada jalan pulih: `gantiPasswordKandidat` menuntut
+ * password LAMA.
+ *
+ * Aturan yang berlaku sekarang (satu sumber, dipakai login + reset):
+ *   - `password_diubah !== true`  → password = 4 digit terakhir WA (default);
+ *   - `password_diubah === true`  → hanya password pilihan kandidat sendiri.
+ *
+ * Kenapa `!== true` dan bukan `=== false`: kolom ini sudah ada sebelum ada yang
+ * menulisnya, jadi baris lama bisa berisi NULL. NULL berarti "belum pernah
+ * mengganti", bukan "password khusus" — memperlakukannya sebagai `false` adalah
+ * satu-satunya bacaan yang tidak mengunci akun lama.
+ */
+export function defaultPasswordFor(rawWa: string): string {
+  const digits = normalizeWa(rawWa).replace(/\D/g, '');
+  return digits.slice(-4);
+}
+
+/** Apakah baris ini masih memakai password default (boleh 4 digit terakhir)? */
+export function defaultPasswordAllowed(cand: { password_diubah?: unknown }): boolean {
+  return cand.password_diubah !== true;
+}
+
 export async function loginKandidat(wa: string, password: string) {
   const cand = await repo.findCandidateForAuth(wa);
   if (!cand) return { success: false, message: LOGIN_FAIL_MSG };
@@ -314,7 +347,18 @@ export async function loginKandidat(wa: string, password: string) {
   // S9 fix: pesan gagal disamakan untuk semua kasus (akun tak ada / password
   // belum diatur / password salah) — tanpa ini nomor WA terdaftar bisa
   // di-enumerate. Rate limit per-IP sudah ditangani handlers.ts (LOGIN_ACTIONS).
-  const ok = storedPass ? await bcrypt.compare(password, storedPass) : false;
+  let ok = storedPass ? await bcrypt.compare(password, storedPass) : false;
+  // Password default (lihat `defaultPasswordFor`). Dua keadaan yang ditutup:
+  //   (a) hash tersimpan adalah angka acak yang tak seorang pun tahu;
+  //   (b) `password_kandidat` KOSONG (terukur 34 baris pada snapshot produksi)
+  //       — akun seperti itu sebelumnya mustahil dimasuki dengan cara apa pun.
+  // Percabangan ini TIDAK melemahkan baris yang passwordnya sudah diganti:
+  // `password_diubah === true` menutupnya, dan itu yang ditulis
+  // `buildPasswordPatch()` serta `registerKandidat()`.
+  if (!ok && defaultPasswordAllowed(cand)) {
+    const def = defaultPasswordFor(cand.no_wa || wa);
+    ok = def.length === 4 && password === def;
+  }
   if (!ok) return { success: false, message: LOGIN_FAIL_MSG };
   const tokens = issueTokens('kandidat', { wa: cand.no_wa });
   return { success: true, token: tokens.token, refreshToken: tokens.refreshToken, user: 'kandidat', wa: cand.no_wa, name: cand.nama_lengkap };
@@ -373,6 +417,11 @@ export async function registerKandidat(nama: string, wa: string, password?: stri
         nama_lengkap: nama,
         no_wa: wa,
         password_kandidat: hash,
+        // Kandidat memilih passwordnya SENDIRI di form pendaftaran, jadi baris
+        // ini TIDAK boleh menerima password default 4 digit terakhir WA
+        // (`defaultPasswordAllowed`). Tanpa tanda ini, pendaftaran mandiri
+        // menghasilkan akun dengan DUA password yang sah.
+        password_diubah: true,
         status_kandidat: 'BARU',
         tanggal_daftar: new Date().toISOString(),
       },
@@ -430,6 +479,94 @@ export async function changePassword(wa: string, lama: string, baru: string) {
       success: false,
       message: `Gagal mengubah password: ${(e as Error).message || 'unknown'}`,
     };
+  }
+}
+
+/**
+ * Info password login untuk PANEL ADMIN — dibaca, bukan diubah.
+ *
+ * Kenapa hanya sebagian yang bisa ditampilkan: `password_kandidat` berisi hash
+ * bcrypt, dan hash tidak bisa dibalik menjadi teks. Yang bisa dipastikan
+ * hanyalah dua keadaan, dan keduanya justru yang dibutuhkan admin:
+ *
+ *   - `isDefault: true`  → passwordnya MEMANG 4 digit terakhir WA. Nilainya
+ *                          dikembalikan apa adanya, jadi admin bisa langsung
+ *                          membacanya di profil kandidat.
+ *   - `isDefault: false` → kandidat sudah memilih passwordnya sendiri. Yang
+ *                          ditampilkan hanya status itu; untuk mendapatkan
+ *                          nilai yang bisa diteruskan, admin memakai
+ *                          `resetKandidatPassword` (satu klik, hasilnya tampil).
+ *
+ * `hasPassword: false` menandai baris yang kolomnya kosong — keadaan yang
+ * dulu mustahil dimasuki dengan cara apa pun.
+ */
+export async function kandidatPasswordInfo(rawWa: string) {
+  const wa = normalizeWa(rawWa);
+  if (!wa) return { success: false, message: 'Nomor WA tidak valid.' };
+  const cand = await repo.findCandidateForAuth(wa);
+  if (!cand) return { success: false, message: 'Kandidat tidak ditemukan.' };
+  const isDefault = defaultPasswordAllowed(cand);
+  return {
+    success: true,
+    isDefault,
+    hasPassword: Boolean(String(cand.password_kandidat || '')),
+    password: isDefault ? defaultPasswordFor(cand.no_wa || wa) : '',
+  };
+}
+
+/**
+ * Reset password kandidat oleh ADMIN — jalan pulih yang sebelumnya tidak ada.
+ *
+ * Kenapa perlu: satu-satunya jalur ganti password (`changePassword`) menuntut
+ * password LAMA. Kandidat yang lupa passwordnya, atau yang barisnya dibuat
+ * admin dengan hash acak yang tidak pernah ditampilkan (lihat
+ * `defaultPasswordFor`), terkunci permanen — dan satu-satunya jalan keluar
+ * adalah UPDATE langsung ke database.
+ *
+ * Tanpa `password`, yang dipasang adalah password default (4 digit terakhir
+ * WA), sehingga admin cukup memberi tahu aturan yang sudah dipakai sehari-hari.
+ * Dengan `password`, admin memilih sendiri — dan barisnya ditandai
+ * `password_diubah = true` supaya password default TIDAK ikut berlaku; kalau
+ * tidak, satu akun punya dua password yang sah.
+ *
+ * Sesi lama dicabut lebih dulu (urutan yang sama dengan `changePassword`, H-3):
+ * kalau pencabutan gagal, password TIDAK diubah, sehingga admin bisa mencoba
+ * lagi tanpa kehilangan password lama.
+ */
+export async function resetKandidatPassword(rawWa: string, password?: string) {
+  const wa = normalizeWa(rawWa);
+  if (!wa) return { success: false, message: 'Nomor WA tidak valid.' };
+  const cand = await repo.findCandidateForAuth(wa);
+  if (!cand) return { success: false, message: 'Kandidat tidak ditemukan.' };
+  const def = defaultPasswordFor(wa);
+  const plain = String(password || '').trim() || def;
+  if (plain.length < 4) {
+    return { success: false, message: 'Password minimal 4 karakter.' };
+  }
+  const hash = await bcrypt.hash(plain, 10);
+  const revoked = await repo.revokeSessionSubject(`kandidat:${wa}`);
+  if (!revoked) {
+    return { success: false, message: 'Gagal mengakhiri sesi lama. Password belum diubah.' };
+  }
+  /* `repo.supabaseJson`, BUKAN `import('./repository')`: modul ini sudah
+     mengimpor repository secara statis, jadi referensi yang sama dipakai di
+     sini. Dynamic import terlihat setara tetapi TIDAK: begitu sebuah tes
+     melepas mock-nya (`vi.doUnmock`), import dinamis me-resolve modul ASLI dan
+     PATCH-nya menembak database sungguhan — persis kelas cacat yang pernah
+     tercatat 2026-11-12. Satu pintu keluar = satu pintu untuk di-stub. */
+  try {
+    await repo.supabaseJson('PATCH', 'database_candidate', {
+      query: { no_wa: `eq.${wa}` },
+      body: { password_kandidat: hash, password_diubah: plain !== def },
+      headers: { Prefer: 'return=minimal' },
+    });
+    // Password dikembalikan ke ADMIN yang memanggil (aksi ini admin-only) —
+    // itulah gunanya: tanpa nilai yang terlihat, reset hanya menukar satu
+    // rahasia yang tidak diketahui dengan rahasia lain yang tidak diketahui.
+    // `isDefault` ikut dikirim supaya layar tidak perlu menebak keadaan baru.
+    return { success: true, password: plain, isDefault: plain === def };
+  } catch (e: unknown) {
+    return { success: false, message: `Gagal reset password: ${(e as Error).message || 'unknown'}` };
   }
 }
 

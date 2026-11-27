@@ -185,7 +185,15 @@ export default function TabMail() {
     try {
       const d: any = await api.secure(action, [rowIndex]);
       if (d && d.success) {
-        showToast(okMsg, 'success');
+        /* Persetujuan Mail bisa MELAHIRKAN baris kandidat (lihat
+           `syncCandidateDariForm`), dan baris itu butuh password login. Server
+           mengembalikannya sebagai `generatedPassword`; dulu nilai itu dibuang
+           di sini, sehingga kandidat baru tidak bisa masuk ke /ai-cv dan admin
+           tidak punya apa pun untuk diteruskan (laporan pemilik 2026-11-27). */
+        showToast(
+          d.generatedPassword ? `${okMsg}. Password login: ${d.generatedPassword}` : okMsg,
+          'success',
+        );
         fetchMailFromAPI(true);
       } else {
         showToast(String(d?.error || d?.message || 'Gagal'), 'error');

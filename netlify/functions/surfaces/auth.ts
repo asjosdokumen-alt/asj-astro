@@ -73,6 +73,39 @@ export const AUTH_ACTIONS: Record<string, (payload: unknown[], sessionToken?: st
 
   registerFcmToken: (payload, sessionToken) => identity.registerFcmToken(payload, sessionToken),
 
+  /**
+   * Reset password kandidat — ADMIN ONLY.
+   *
+   * Bukan varian `gantiPasswordKandidat`: yang itu menuntut sesi kandidat DAN
+   * password lama, jadi ia tidak bisa dipakai untuk akun yang terkunci. Di sini
+   * yang diperiksa adalah sesi ADMIN, dan password lama tidak diperlukan.
+   *
+   * Payload: `[wa, password?]`. `password` kosong/absen → password default
+   * (4 digit terakhir WA). Balasan membawa `password` yang benar-benar
+   * dipasang, karena tanpa itu admin tidak punya apa pun untuk diteruskan.
+   */
+  resetPasswordKandidat: async (payload, sessionToken) => {
+    const guard = identity.requireAdmin(sessionToken || '');
+    if ('error' in guard) return guard.error;
+    const [rawWa, password] = Array.isArray(payload) ? payload : [];
+    return identity.resetKandidatPassword(String(rawWa || ''), password == null ? undefined : String(password));
+  },
+
+  /**
+   * Baca status password login seorang kandidat — ADMIN ONLY.
+   *
+   * Panel admin memakainya untuk MENAMPILKAN password di profil kandidat:
+   * selama kandidat belum pernah mengganti password, nilainya adalah 4 digit
+   * terakhir WA dan bisa dibaca langsung. Setelah kandidat mengganti sendiri,
+   * yang tersisa hanya hash — panel menampilkan statusnya, bukan nilainya.
+   */
+  getKandidatPasswordInfo: async (payload, sessionToken) => {
+    const guard = identity.requireAdmin(sessionToken || '');
+    if ('error' in guard) return guard.error;
+    const [rawWa] = Array.isArray(payload) ? payload : [];
+    return identity.kandidatPasswordInfo(String(rawWa || ''));
+  },
+
   // Was `async () => ({ success: true })` — a no-op. A stolen refresh token then
   // stayed valid for its full 7 days with no way to kill it (2026-10-29).
   // `payload[0]` is the refresh token: the session token is usually already

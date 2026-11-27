@@ -66,10 +66,19 @@ export const PROJECTIONS = {
     table: 'database_candidate',
     columns: 'id,id_kandidat,nama_lengkap,nik,gender,usia,tb,bb,pendidikan,no_wa,id_loker_pilihan,tahapan_seleksi,status_kandidat,tanggal_daftar,catatan_admin,pas_photo,folder_url,jft,ssw,file_cv,password_kandidat,no_pasport,email,tempat_lahir,tgl_lahir,alamat_lengkap,catatan_internal,catatan_external,nilai_jft_text,bidang_ssw_text,created_at,updated_at,password_diubah,kelas',
   },
-  /** Login / refresh: the four columns auth actually reads. */
+  /**
+   * Login / refresh: the columns auth actually reads.
+   *
+   * `password_diubah` is part of the CONTRACT, not decoration: it is the only
+   * column that distinguishes "this row still uses the WA default password"
+   * from "this candidate chose their own". `loginKandidat` accepts the
+   * last-4-of-WA default only when this is not `true` (see
+   * `defaultPasswordAllowed` in contexts/identity/service.ts), so dropping it
+   * from the projection silently re-locks every admin-registered candidate.
+   */
   CAND_AUTH_COLS: {
     table: 'database_candidate',
-    columns: 'id,no_wa,nama_lengkap,password_kandidat',
+    columns: 'id,no_wa,nama_lengkap,password_kandidat,password_diubah',
   },
   /**
    * Master rows for `attachBerkasBio` — BERKAS_COLUMNS (*_url) + BIO_COLUMNS +
