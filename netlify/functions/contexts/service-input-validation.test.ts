@@ -37,6 +37,7 @@ import {
   handleUpdateTahapanDbJob,
   handleUpdateDokumenShare,
   handleTandaiGagalJob,
+  bolehHapusLoker,
 } from './jobs/service';
 import { handleRejectForm } from './applications/service';
 
@@ -264,5 +265,31 @@ describe('acceptance — the exact payloads the client builds still validate', (
 
   it('tandaiGagalJob ← ListKandidatModal.tsx:97 [wa, jobCode]', () => {
     expect(() => guardPayload(['6281111111111', 'TG12ASJ'], [text('Nomor WA', 32), text('Kode loker', 64)])).not.toThrow();
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   bolehHapusLoker — hapus loker TIDAK boleh menebak (2026-11-27)
+   ────────────────────────────────────────────────────────────────────────────
+   Cacat yang dijaga: cabang "hitungan tidak bisa dijalankan" dulu memakai
+   `findCandidates()` — STUB yang selalu mengembalikan baris kosong — sehingga
+   jawabannya "tidak ada kandidat terkait" dan loker DIHAPUS, meninggalkan
+   `database_candidate.id_loker_pilihan` yang menunjuk kode yang sudah tidak
+   ada. Terukur di produksi: 5 kandidat menunjuk TG548ASJ/TG676ASJ/TG5764SJ
+   yang tidak ada di `job_database`.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('bolehHapusLoker — fail-closed saat keterkaitan tidak bisa dibuktikan', () => {
+  it('ada kandidat terkait → tolak', () => {
+    expect(bolehHapusLoker(true).ok).toBe(false);
+  });
+
+  it('hitungan TIDAK BISA dijalankan (undefined) → tolak, bukan dianggap kosong', () => {
+    const r = bolehHapusLoker(undefined);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('tidak bisa diperiksa');
+  });
+
+  it('KONTROL: tidak ada kandidat terkait → boleh hapus', () => {
+    expect(bolehHapusLoker(false)).toEqual({ ok: true });
   });
 });

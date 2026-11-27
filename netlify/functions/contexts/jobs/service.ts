@@ -8,7 +8,7 @@ import {
   hasBackend, mapJobPayloadToRow, nextJobCode, getJobMapped,
   patchJob, deleteJob, postJob, normalizeWa, pick, toText, mapCandidate, stripRaw,
   findCandidateByWa, cacheClear, findFormsByWa, findForms, mapForm,
-  attachBerkasBio, countCandidatesForJob, findCandidates, supabaseJson,
+  attachBerkasBio, countCandidatesForJob, supabaseJson,
 } from './repository';
 
 export async function handleSimpanJobBaru(payload: unknown[], sessionToken?: string) {
@@ -82,6 +82,30 @@ export async function handleUbahStatusJob(payload: unknown[], sessionToken?: str
   }
 }
 
+/**
+ * Boleh menghapus loker? Murni, tanpa DB — supaya aturannya bisa diuji.
+ *
+ * `undefined` berarti hitungan TIDAK BISA dijalankan (kolom bergeser, DB
+ * blip). Dulu cabang itu jatuh ke `findCandidates()` yang STUB dan selalu
+ * mengembalikan baris kosong, jadi jawabannya "tidak ada kandidat terkait" dan
+ * lokernya DIHAPUS — meninggalkan `database_candidate.id_loker_pilihan` yang
+ * menunjuk kode yang sudah tidak ada. Terukur di produksi 2026-11-27: 5
+ * kandidat menunjuk TG548ASJ/TG676ASJ/TG5764SJ yang tidak ada di
+ * `job_database`. Sekarang: tidak bisa dibuktikan = TOLAK (fail-closed), dan
+ * admin tinggal mencoba lagi.
+ */
+export function bolehHapusLoker(
+  adaTerkait: boolean | undefined,
+): { ok: true } | { ok: false; error: string } {
+  if (adaTerkait === true) {
+    return { ok: false, error: 'Gagal hapus loker. Mungkin masih ada kandidat terkait.' };
+  }
+  if (adaTerkait === undefined) {
+    return { ok: false, error: 'Gagal hapus loker: keterkaitan kandidat tidak bisa diperiksa. Coba lagi.' };
+  }
+  return { ok: true };
+}
+
 export async function handleHapusJobData(payload: unknown[], sessionToken?: string) {
   const guard = requireAdmin(sessionToken || '');
   if (guard.error) return guard.error;
@@ -91,15 +115,8 @@ export async function handleHapusJobData(payload: unknown[], sessionToken?: stri
   // rows and still answered `{success:true}`.
   const [code] = guardPayload(payload, [text('Kode loker', 64)]) as [string];
   try {
-    const adaTerkait = await countCandidatesForJob(code);
-    if (adaTerkait === true) {
-      return { success: false, error: 'Gagal hapus loker. Mungkin masih ada kandidat terkait.' };
-    }
-    if (adaTerkait === undefined) {
-      const cands = await findCandidates();
-      const terkait = cands.rows.some((r: Record<string, unknown>) => String(r.id_loker_pilihan || '') === String(code));
-      if (terkait) return { success: false, error: 'Gagal hapus loker. Mungkin masih ada kandidat terkait.' };
-    }
+    const keputusan = bolehHapusLoker(await countCandidatesForJob(code));
+    if (!keputusan.ok) return { success: false, error: keputusan.error };
     await deleteJob(code);
     return { success: true, code };
   } catch (e: unknown) {
