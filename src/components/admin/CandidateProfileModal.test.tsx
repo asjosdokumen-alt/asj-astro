@@ -292,8 +292,15 @@ describe('CandidateProfileModal', () => {
        yang salah; tesnya yang menutup modal sebelum penerbangan dimulai.
        MEASURED 2026-11-09: merah 1x saat mesin sibuk, hijau 30/30 saat
        diisolasi — pola khas anggaran waktu, bukan logika. */
-    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
-    const signal = (mockFetch.mock.calls[0][1] as RequestInit).signal;
+    /* Sejak 2026-11-27 modal mengirim DUA permintaan saat dibuka: baris
+       kandidat (/files) dan status password login (/auth). Yang diuji di sini
+       adalah pembatalan permintaan baris kandidat, jadi panggilan itu dicari
+       menurut URL-nya — bukan 'panggilan pertama'. */
+    await waitFor(() => {
+      expect(mockFetch.mock.calls.some(([u]) => String(u).includes('getExistingCandidateJsonByWa'))).toBe(true);
+    });
+    const candCall = mockFetch.mock.calls.find(([u]) => String(u).includes('getExistingCandidateJsonByWa'))!;
+    const signal = (candCall[1] as RequestInit).signal;
     if (!signal) throw new Error('fetch dipanggil tanpa AbortSignal — pembatalan tidak mungkin');
     expect(signal).toBeInstanceOf(AbortSignal);
 
@@ -308,7 +315,13 @@ describe('CandidateProfileModal', () => {
     // Resolve fetch — should not crash or set state.
     resolveFetch!({ json: () => Promise.resolve({ success: true, data: mockCandidate }) });
 
-    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+    /* Setelah modal ditutup tidak boleh ada permintaan BARU. Dulu baris ini
+       `toHaveBeenCalledTimes(1)`; jumlahnya sekarang 2 saat dibuka (baris
+       kandidat + status password), jadi yang diuji adalah "tidak bertambah",
+       bukan angka yang terikat pada jumlah permintaan saat ini. */
+    const callsAtClose = mockFetch.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mockFetch.mock.calls.length).toBe(callsAtClose);
   });
 
   it('shows fallback data on API error', async () => {
@@ -396,6 +409,9 @@ describe('CandidateProfileModal', () => {
                 // diam-diam menghapus catatan yang admin lihat.
                 catatanInternal: '[vip] catatan pribadi',
                 catatanExternal: mockCandidate.catatanExt,
+                // Sejak 2026-11-27 kelas ikut dikirim terpisah: mapCandidate
+                // membaca KOLOM lebih dulu, jadi menulis tag saja tidak cukup.
+                kelas: '',
               },
             ],
             sessionToken: 'test-token',
@@ -447,6 +463,7 @@ describe('CandidateProfileModal', () => {
                 // VIP prefix added; raw textarea content kept as-is.
                 catatanInternal: '[VIP] [KELAS G] Kekuatan/Catatan khusus admin',
                 catatanExternal: mockCandidate.catatanExt,
+                kelas: 'G',
               },
             ],
             sessionToken: 'test-token',
@@ -490,5 +507,61 @@ describe('CandidateProfileModal', () => {
 
     await waitFor(() => expectExists('REVIN ANTHONIO NOVRI ANDHI'));
     expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+   PASSWORD LOGIN DI PROFIL — permintaan pemilik 2026-11-27
+   ────────────────────────────────────────────────────────────────────────────
+   Admin harus bisa melihat password kandidat di profil ("siapa tahu mereka
+   lupa"). Nilai hanya bisa ditampilkan selama kandidat belum mengganti
+   passwordnya sendiri; setelah itu yang tersisa hash bcrypt, dan panel harus
+   mengatakannya — bukan menampilkan angka yang tidak berlaku.
+   ──────────────────────────────────────────────────────────────────────────── */
+describe('CandidateProfileModal — password login kandidat', () => {
+  /* Describe ini berada di LUAR describe utama, jadi `beforeEach` miliknya
+     tidak berlaku di sini: sesi dan mock fetch harus di-set ulang sendiri.
+     Tes "sesi mati" di atas meninggalkan `authStore` dalam keadaan tidak login,
+     dan `api.secure()` menolak SEBELUM fetch saat itu terjadi — akibatnya blok
+     password tidak pernah terisi dan tesnya gagal karena alasan yang salah. */
+  beforeEach(() => {
+    mockFetch.mockReset();
+    vi.mocked(authStore.get).mockImplementation(liveSession as never);
+    vi.mocked(showToast).mockReset();
+  });
+
+  /* `cleanup` juga tidak diwarisi dari describe utama: tanpa ini render tes
+     sebelumnya masih menempel di document.body, sehingga `queryByText` bisa
+     menemukan elemen dari render LAMA (terukur: tes "sudah diganti" melihat
+     angka default milik tes sebelumnya). */
+  afterEach(() => cleanup());
+
+  const routeFetch = (authPayload: Record<string, unknown>) => {
+    mockFetch.mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve(
+            String(url).includes('getKandidatPasswordInfo')
+              ? authPayload
+              : { success: true, data: mockCandidate },
+          ),
+      }),
+    );
+  };
+
+  it('menampilkan password default apa adanya (4 digit terakhir WA)', async () => {
+    routeFetch({ success: true, isDefault: true, password: '6720', hasPassword: true });
+    render(<CandidateProfileModal wa={mockCandidate.wa} nama="REVIN" isOpen={true} onClose={() => {}} />);
+    await waitFor(() => expectExists('6720'));
+    expectExists('Default (4 digit terakhir WA)');
+  });
+
+  it('kandidat sudah mengganti → tampil status, BUKAN angka karangan', async () => {
+    routeFetch({ success: true, isDefault: false, password: '', hasPassword: true });
+    render(<CandidateProfileModal wa={mockCandidate.wa} nama="REVIN" isOpen={true} onClose={() => {}} />);
+    await waitFor(() => expectExists('Sudah diganti kandidat'));
+    expect(screen.queryByText('6720')).toBeNull();
   });
 });
