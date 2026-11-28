@@ -61,6 +61,29 @@
  * `K31` hanya 48 px, jadi durasi 3 karakter muat di sana sedangkan rentang 14
  * karakter akan terpotong 2-3 baris oleh `wrapText`; karena itu rentangnya
  * duduk di sel NILAI yang lebar (merge 5 kolom), bukan di `K31`.
+ *
+ * REVISI 2026-11-28 — BARIS 31-33: DUA SEL NILAI, BUKAN SATU
+ * ----------------------------------------------------------
+ * Pemilik mengirim tangkapan layar CV hasil generate dan contoh tulisan yang
+ * ia inginkan. Ternyata masalahnya bukan bahasa, melainkan SEL YANG DIPAKAI:
+ * setiap baris di blok ini punya DUA sel nilai — `D:F` dan `G:H` (lihat merge
+ * di template) — sedangkan renderer hanya pernah menulis yang pertama. Sel
+ * kedua kosong di semua CV, dan fakta yang seharusnya duduk di sana
+ * (nama ujian, bab yang sedang dipelajari, 無) menumpuk di sel pertama.
+ *
+ * Bentuk yang diminta, persis seperti form aslinya (sharedStrings template
+ * masih menyimpan contohnya walau selnya dikosongkan `blank-firma2.py`):
+ *
+ *   31 日本語能力検定  `D31` = LEVEL (`A2`)      `G31` = NAMA ujian (`JFT BASIC`)
+ *   32 日本語能力      `D32` = buku (`みんなの 日本語`)  `G32` = `第50課`
+ *   33 知り合い        `D33` = `無 Tidak Ada`      `G33` = `無`
+ *   31 学習期間        `K31` = durasi (`2年`)      `L31` = rentang 2 baris
+ *   32 渡航経験        `L32` = negara, atau hint form `(         国)` + `Negara`
+ *
+ * Dulu `D31` mencetak NILAI ujian (`224/250`) dan `D32` mencetak `JFT-BASIC
+ * A2` — fakta yang sama dua kali, dan tidak ada satu sel pun yang menjawab
+ * "lulus apa". NILAI ujian kini tidak dicetak di form ini: form klien memang
+ * tidak punya sel untuk itu.
  */
 import type { CvTemplate, CandidateData, RenderContext, RenderResult } from '../types';
 import { RIREKISHO_FIRMA_BASE64 } from '../templates/rirekisho-firma.b64';
@@ -221,11 +244,80 @@ function bentukKerjaJp(raw: unknown): string {
 }
 
 /**
- * 日本語学習期間 (`L31`) — RENTANG tanggal belajar, bukan durasi.
+ * Level ujian dari teks bebas — `JFT-BASIC A2` → `A2`, `N4` → `N4`,
+ * `224/250` → kosong (itu nilai, bukan level).
+ */
+const LEVEL_UJIAN_RE = /\b(A1|A2|B1|B2|N[1-5])\b/i;
+
+function levelDari(raw: unknown): string {
+  const m = LEVEL_UJIAN_RE.exec(s(raw).toUpperCase());
+  return m ? m[1].toUpperCase() : '';
+}
+
+/**
+ * Nama ujian dari kolom `bahasa` — `JFT-BASIC A2` → `JFT BASIC`,
+ * `JLPT N4` → `JLPT`, `BJT` → `BJT`. Levelnya dibuang karena sudah pindah ke
+ * sel pertama (`D31`); tanda hubung dibuang karena form menulis dengan spasi.
+ */
+function namaUjianDari(raw: unknown): string {
+  const t = bersih(raw);
+  if (!t) return '';
+  return t
+    .replace(LEVEL_UJIAN_RE, ' ')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Nama ujian yang HANYA bisa datang dari levelnya.
+ *
+ * Ini bukan terjemahan karangan: daftar ujian di `UJIAN_BAHASA` memang
+ * memetakan satu level ke satu ujian — `A2` hanya dari JFT-Basic (JFT tidak
+ * punya level N), dan `N1`–`N5` hanya dari JLPT. Dipakai kalau kolom `bahasa`
+ * berisi level saja (`N4`, sisa data lama) sehingga sel kedua tidak kosong.
+ */
+function ujianDariLevel(level: string): string {
+  if (/^N[1-5]$/.test(level)) return 'JLPT';
+  if (/^(A1|A2|B1|B2)$/.test(level)) return 'JFT BASIC';
+  return '';
+}
+
+/** Buku yang dipakai LPK — contoh form aslinya menulis persis ini di `D32`. */
+const BUKU_JP = 'みんなの 日本語';
+
+/**
+ * Hint bawaan form untuk 渡航経験 (`L32`): `(         国)` + `Negara`.
+ *
+ * Teks ini MILIK TEMPLATE, bukan karangan: ia masih tersimpan di
+ * `sharedStrings.xml` template (entri ke-98) dan hilang dari CV karena
+ * `blank-firma2.py` mengosongkan selnya. Pemilik 2026-11-28 menunjukkan form
+ * aslinya masih mencetaknya, jadi ia dikembalikan saat kolom `negara_lain`
+ * kosong — persis seperti baris 31/32 yang juga memakai label dua bahasa.
+ */
+const HINT_NEGARA = '(         国)\nNegara';
+
+/**
+ * `2024-09` → `{ y: '2024', m: '09' }`. Bulan DUA digit karena contoh pemilik
+ * menulis `2024年09月`, bukan `2024年9月`.
+ */
+function tahunBulan2(v: unknown): { y: string; m: string } | null {
+  const p = yearMonth(v);
+  if (!p.y) return null;
+  const y = p.y.replace(/[^\d]/g, '');
+  const m = p.m.replace(/[^\d]/g, '');
+  if (!y || !m) return null;
+  return { y, m: String(parseInt(m, 10)).padStart(2, '0') };
+}
+
+/**
+ * 日本語学習期間 (`L31`) — RENTANG tanggal belajar, DUA baris.
  *
  * Pemilik 2026-11-16: *"lama belajar cellnya salah isi … rentang dari tgl bulan
- * tahun sampai tgl bulan tahun belajar nya"*. `6ヶ月` menjawab "berapa lama"
- * tetapi tidak menjawab "kapan", dan itu yang ditanyakan form 特定技能.
+ * tahun sampai tgl bulan tahun belajar nya"*. Pemilik 2026-11-28 menunjukkan
+ * bentuk cetaknya: baris Jepang `2024年09月 ～ 現在`, baris Indonesia
+ * `09-2024 ~ Sekarang` — satu sel, dua pembaca (klien Jepang dan kandidat).
  *
  * Sumbernya baris LPK di `pendidikan` — baris itulah satu-satunya yang mencatat
  * kapan kandidat belajar bahasa Jepang. Tanpa baris LPK fungsi ini kosong dan
@@ -235,13 +327,18 @@ function bentukKerjaJp(raw: unknown): string {
 function rentangBelajar(pendidikan: Record<string, unknown>[]): string {
   const lpk = pendidikan.find((p) => isLpkTingkat(p.tingkat));
   if (!lpk) return '';
-  const masuk = yearMonth(lpk.masuk ?? lpk.tahun_masuk);
-  if (!masuk.y) return '';
+  const masuk = tahunBulan2(lpk.masuk ?? lpk.tahun_masuk);
+  if (!masuk) return '';
   const keluarRaw = lpk.lulus ?? lpk.tahun_lulus;
-  const keluar = yearMonth(keluarRaw);
+  const keluar = tahunBulan2(keluarRaw);
   /* LPK tanpa tanggal selesai = masih belajar (baris itu sekolah berjalan). */
-  const akhir = isCurrent(String(keluarRaw ?? '')) || !keluar.y ? '現在' : `${keluar.y}${keluar.m}`;
-  return `${masuk.y}${masuk.m}～${akhir}`;
+  if (isCurrent(String(keluarRaw ?? '')) || !keluar) {
+    return `${masuk.y}年${masuk.m}月 ～ 現在\n${masuk.m}-${masuk.y} ~ Sekarang`;
+  }
+  return (
+    `${masuk.y}年${masuk.m}月 ～ ${keluar.y}年${keluar.m}月\n` +
+    `${masuk.m}-${masuk.y} ~ ${keluar.m}-${keluar.y}`
+  );
 }
 
 /** 続柄: hubungan keluarga dalam huruf Jepang + Indonesia. */
@@ -380,35 +477,60 @@ export function buildValues(data: CandidateData): Record<string, string> {
     cells[`O${row}`] = s(p.hp ?? p.telepon ?? p.no_hp);
   }
 
-  /* ── sertifikat & kenalan di Jepang (31 & 33) ──────────────────────────── */
-  // `??` tidak pernah jatuh ke cadangan: `data.sertifikasi.jft` SELALU ada
-  // (string kosong kalau tidak diisi), jadi rantainya harus `||` pada nilai
-  // yang sudah dibersihkan.
-  /* `|| bersih(id.jft) || bersih(raw.jft)` dibuang 2026-11-13: dua-duanya
-     membaca kunci yang tidak pernah ada (`identitas` tidak punya `jft`, dan
-     `raw` adalah baris BERSARANG — nilai ujian ada di `raw.sertifikasi.jft`,
-     bukan `raw.jft`). Yang benar hanya satu: `sertifikasi.jft`. */
-  cells.D31 = bersih(data.sertifikasi.jft);
-  /* Baris 31-33: kolom kedua tiap baris (G/H, I/J, K) dulu dibiarkan kosong.
-     Sekarang diisi dari kolom yang memang disediakan untuknya. */
-  cells.D32 = bersih(data.sertifikasi.bahasa) || bersih(data.sertifikasi.level_bahasa_jepang);
+  /* ── sertifikat & kenalan di Jepang (31-33) ────────────────────────────── */
+  /* 日本語能力検定 (`D31` + `G31`) — LEVEL di sel pertama, NAMA ujian di sel
+     kedua. Dulu `D31` mencetak NILAI ujian (`224/250`) dan `D32` mencetak
+     `JFT-BASIC A2`: fakta yang sama dua kali, dan tidak ada sel yang menjawab
+     "lulus apa". `level_bahasa_jepang` (bisa dikoreksi admin) menang atas level
+     yang dibaca dari teks ujian; `jft` hanya jaring data lama yang isinya level
+     (`A2`), bukan skor (`224/250`). */
+  const bahasa = bersih(data.sertifikasi.bahasa);
+  const levelSertifikat =
+    bersih(data.sertifikasi.level_bahasa_jepang) ||
+    levelDari(bahasa) ||
+    levelDari(data.sertifikasi.jft);
+  cells.D31 = levelSertifikat;
+  cells.G31 = namaUjianDari(bahasa) || ujianDariLevel(levelSertifikat);
+
+  /* 日本語能力 (`D32` + `G32`) — BUKU dan BAB yang sedang dipelajari, bukan
+     level lagi (levelnya sudah di `D31`). Contoh form aslinya: `みんなの 日本語`
+     | `第50課`. Buku hanya dicetak kalau kandidat memang belajar di LPK atau
+     babnya diisi — tanpa keduanya sel dibiarkan kosong, bukan dikarang. */
+  const bab = bersih(data.sertifikasi.bab_belajar_jp).replace(/[^\d]/g, '');
+  const adaLpk = ((data.pendidikan || []) as Record<string, unknown>[]).some((p) =>
+    isLpkTingkat(p.tingkat),
+  );
+  cells.D32 = bab || adaLpk ? BUKU_JP : '';
+  cells.G32 = bab ? `第${parseInt(bab, 10)}課` : '';
+
   /* 日本語学習期間: DURASI (`6ヶ月`) di `K31` — sel sempit di kanan label, dan
-     RENTANG tanggal dari baris LPK (`2025年8月～2026年2月`) di `L31:P31`.
-     Pemilik 2026-11-16: *"6 bulannya … sebelahnya rentang belajarnya itu
-     kosong"* — dua-duanya harus tercetak. Urutannya durasi dulu karena rentang
-     14 karakter tidak muat di `K31` (48 px, `wrapText`), sedangkan `6ヶ月` muat.
-     Tanpa baris LPK, rentangnya kosong dan durasinya pindah ke sel lebar supaya
-     tidak menggantung di kolom sempit. */
+     RENTANG tanggal dari baris LPK (`2024年09月 ～ 現在` + `09-2024 ~ Sekarang`)
+     di `L31:P31`. Pemilik 2026-11-16: *"6 bulannya … sebelahnya rentang
+     belajarnya itu kosong"* — dua-duanya harus tercetak. Urutannya durasi dulu
+     karena rentang 14 karakter tidak muat di `K31` (48 px, `wrapText`),
+     sedangkan `6ヶ月` muat. Tanpa baris LPK, rentangnya kosong dan durasinya
+     pindah ke sel lebar supaya tidak menggantung di kolom sempit. */
   const durasiBelajar = durasiJp(data.sertifikasi.lama_belajar_jp);
   const rentang = rentangBelajar((data.pendidikan || []) as Record<string, unknown>[]);
   cells.K31 = rentang ? durasiBelajar : '';
   cells.L31 = rentang || durasiBelajar;
-  cells.L32 = bersih(data.identitas.negara_lain);
+
+  /* 渡航経験 (`L32`) — negara yang pernah dikunjungi; kalau tidak ada datanya,
+     hint bawaan form dikembalikan (lihat `HINT_NEGARA`). */
+  cells.L32 = bersih(data.identitas.negara_lain) || HINT_NEGARA;
+
   cells.K33 = bersih(data.sertifikasi.catatan_cv);
+
+  /* 知り合い (`D33` + `G33`) — `無 Tidak Ada` | `無` saat tidak ada, dan
+     NAMA | HUBUNGAN saat ada. Dulu sel kedua tidak pernah ditulis sehingga
+     baris ini hanya terisi separuh. `-` adalah tanda "belum ada" di database,
+     bukan nama orang. */
   const ken = data.kenalan_jepang;
-  // `-` adalah tanda "belum ada" di database, bukan nama orang.
   const kenalan = bersih(ken.nama_jp) || bersih(ken.nama_id);
   cells.D33 = kenalan || '無 Tidak Ada';
+  cells.G33 = kenalan
+    ? bersih(ken.hubungan_jp) || bersih(ken.hubungan_id)
+    : '無';
 
   return cells;
 }

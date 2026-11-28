@@ -267,7 +267,12 @@ describe('rirekisho-firma · kolom migrasi 022 benar-benar masuk ke sel', () => 
 
   it('baris 31-33: 日本語能力 / 学習期間 / 渡航経験 / その他事項', () => {
     const c = buildValues(denganKolom());
-    expect(c.D32).toBe('N4');
+    // 日本語能力検定: LEVEL di sel pertama, NAMA ujian di sel kedua.
+    expect(c.D31).toBe('N4');
+    expect(c.G31).toBe('JLPT');
+    // 日本語能力: buku + bab (tidak ada LPK & bab kosong → dua-duanya kosong).
+    expect(c.D32).toBe('');
+    expect(c.G32).toBe('');
     expect(c.L31).toBe('8ヶ月'); // durasiJp: 学習期間 dicetak dalam bahasa Jepang
     expect(c.L32).toBe('Malaysia 2019');
     expect(c.K33).toBe('Siap ditempatkan');
@@ -343,11 +348,12 @@ describe('rirekisho-firma · bahasa kolom (2026-11-16)', () => {
     expect(c.L25).toBe('¥ 15.455');
   });
 
-  it('日本語学習期間: durasi di K31, rentang tanggal di L31', () => {
+  it('日本語学習期間: durasi di K31, rentang dua baris di L31', () => {
     const c = buildValues(lengkap());
     // Pemilik 2026-11-16: `6ヶ月` TETAP dicetak, rentangnya diisi di sebelahnya.
     expect(c.K31).toBe('6ヶ月');
-    expect(c.L31).toBe('2025年8月～2026年2月');
+    // Pemilik 2026-11-28: baris Jepang + baris Indonesia, bulan dua digit.
+    expect(c.L31).toBe('2025年08月 ～ 2026年02月\n08-2025 ~ 02-2026');
   });
 
   it('tanpa baris LPK, 学習期間 hanya durasi di sel lebar (K31 dikosongkan)', () => {
@@ -386,5 +392,91 @@ describe('rirekisho-firma · penanda negatif panjang', () => {
     const d = kandidat();
     d.identitas = { ...d.identitas, paspor: 'TIDAK ADA' };
     expect(buildValues(d).P7).toBe('無\nTidak');
+  });
+});
+
+/**
+ * BARIS 31-33 — DUA SEL NILAI (2026-11-28).
+ *
+ * Pemilik mengirim tangkapan layar CV hasil generate (`224/250` | `JFT-BASIC
+ * A2`) dan contoh tulisan yang ia inginkan (`A2` | `JFT BASIC`, `みんなの
+ * 日本語` | `第50課`, `無 Tidak Ada` | `無`). Yang diuji di sini adalah PASANGAN
+ * selnya, karena bug aslinya adalah sel kedua (`G31`/`G32`/`G33`) yang tidak
+ * pernah ditulis — bukan nilai yang salah di sel pertama.
+ */
+describe('rirekisho-firma · baris 31-33 ditulis dua sel (2026-11-28)', () => {
+  const jft = (): CandidateData => {
+    const d = kandidat();
+    d.sertifikasi = {
+      bahasa: 'JFT-BASIC A2',
+      jft: '224/250',
+      level_bahasa_jepang: '',
+      bab_belajar_jp: '50',
+      lama_belajar_jp: '2 tahun',
+      catatan_cv: '',
+    } as CandidateData['sertifikasi'];
+    d.pendidikan = [
+      { tingkat: 'SMK', masuk: '2021-07', lulus: '2024-06', sekolah: 'SMK NEGERI 1 SLAHUNG', jurusan: 'TEKNIK OTOMOTIF' },
+      { tingkat: 'LPK', masuk: '2024-09', lulus: 'SEKARANG', sekolah: 'LKP AMANAH SAKURA JAPAN', jurusan: 'BAHASA JEPANG' },
+    ];
+    d.identitas = { ...d.identitas, negara_lain: '' };
+    d.kenalan_jepang = { nama_id: '', nama_jp: '' };
+    return d;
+  };
+
+  it('日本語能力検定: level di D31, nama ujian di G31 — skor tidak dicetak', () => {
+    const c = buildValues(jft());
+    expect(c.D31).toBe('A2');
+    expect(c.G31).toBe('JFT BASIC');
+    // Skor `224/250` tidak punya sel di form klien; ia tidak boleh menumpang
+    // di sel level.
+    expect(Object.values(c)).not.toContain('224/250');
+  });
+
+  it('日本語能力: buku di D32, bab di G32', () => {
+    const c = buildValues(jft());
+    expect(c.D32).toBe('みんなの 日本語');
+    expect(c.G32).toBe('第50課');
+  });
+
+  it('学習期間: durasi di K31, rentang Jepang + Indonesia di L31', () => {
+    const c = buildValues(jft());
+    expect(c.K31).toBe('2年');
+    expect(c.L31).toBe('2024年09月 ～ 現在\n09-2024 ~ Sekarang');
+  });
+
+  it('知り合い: `無 Tidak Ada` | `無` saat kosong, NAMA | HUBUNGAN saat ada', () => {
+    expect(buildValues(jft()).D33).toBe('無 Tidak Ada');
+    expect(buildValues(jft()).G33).toBe('無');
+
+    const d = jft();
+    d.kenalan_jepang = { nama_id: 'Endrot', nama_jp: 'エンドルト', hubungan_jp: '友人' };
+    const c = buildValues(d);
+    expect(c.D33).toBe('エンドルト');
+    expect(c.G33).toBe('友人');
+  });
+
+  it('渡航経験: negara kalau ada, hint form kalau kosong', () => {
+    expect(buildValues(jft()).L32).toBe('(         国)\nNegara');
+
+    const d = jft();
+    d.identitas = { ...d.identitas, negara_lain: 'Malaysia 2019' };
+    expect(buildValues(d).L32).toBe('Malaysia 2019');
+  });
+
+  it('level dari kolom admin menang; nama ujian tetap dari kolom bahasa', () => {
+    const d = jft();
+    d.sertifikasi = { ...d.sertifikasi, level_bahasa_jepang: 'N4' };
+    const c = buildValues(d);
+    expect(c.D31).toBe('N4');
+    expect(c.G31).toBe('JFT BASIC');
+  });
+
+  it('tanpa ujian sama sekali, sel level & nama ujian dibiarkan kosong', () => {
+    const d = kandidat();
+    d.sertifikasi = {} as CandidateData['sertifikasi'];
+    const c = buildValues(d);
+    expect(c.D31).toBe('');
+    expect(c.G31).toBe('');
   });
 });
