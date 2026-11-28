@@ -488,3 +488,50 @@ describe('rirekisho-firma · baris 31-33 ditulis dua sel (2026-11-28)', () => {
     expect(c.G31).toBe('');
   });
 });
+
+/**
+ * 居住 (`N24:N30`) — TIGA nilai, bukan dua (2026-11-28).
+ *
+ * Nilai yang disimpan form berasal dari `TINGGAL_PAIRS`: `SERUMAH`,
+ * `TERPISAH`, `MANDIRI`. Pemetaan lama hanya memeriksa `TIDAK|BEDA|LUAR`,
+ * sehingga `TERPISAH` dan `MANDIRI` jatuh ke cabang terakhir dan tercetak
+ * `同居`. Terukur pada ASJ10011: ayah `TERPISAH` dan anak `SERUMAH` dua-duanya
+ * tercetak `同居` — persis yang dilaporkan pemilik.
+ */
+describe('rirekisho-firma · 居住 tiga nilai (2026-11-28)', () => {
+  const denganTinggal = (tinggal: string): string => {
+    const d = kandidat();
+    d.keluarga = [{ hubungan: 'AYAH', nama: 'ENDARTO', usia: '30', pekerjaan: '溶接工', tinggal }];
+    return buildValues(d).N24;
+  };
+
+  it('SERUMAH → 同居, TERPISAH → 別居, MANDIRI → 独立', () => {
+    expect(denganTinggal('SERUMAH')).toBe('同居');
+    expect(denganTinggal('TERPISAH')).toBe('別居');
+    expect(denganTinggal('MANDIRI')).toBe('独立');
+  });
+
+  it('teks bebas lama tetap dikenali', () => {
+    expect(denganTinggal('TIDAK TINGGAL BERSAMA')).toBe('別居');
+    expect(denganTinggal('TINGGAL TERPISAH')).toBe('別居');
+    expect(denganTinggal('Tinggal Bersama')).toBe('同居');
+  });
+
+  it('kosong tetap kosong — bukan diam-diam 同居', () => {
+    expect(denganTinggal('')).toBe('');
+    expect(denganTinggal('-')).toBe('');
+  });
+
+  it('kasus ASJ10011: dua anggota, dua nilai berbeda', () => {
+    const d = kandidat();
+    d.keluarga = [
+      { hubungan: 'SUAMI', nama: 'ENDARTO', usia: '30', tinggal: 'TERPISAH' },
+      { hubungan: 'ANAK LAKI-LAKI', nama: 'AIKO MAYZA GABRIELLA', usia: '1', tinggal: 'SERUMAH' },
+    ];
+    const c = buildValues(d);
+    expect(c.A24).toBe('夫 Suami');
+    expect(c.N24).toBe('別居');
+    expect(c.A25).toBe('子 Anak');
+    expect(c.N25).toBe('同居');
+  });
+});

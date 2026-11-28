@@ -84,6 +84,10 @@
  * A2` — fakta yang sama dua kali, dan tidak ada satu sel pun yang menjawab
  * "lulus apa". NILAI ujian kini tidak dicetak di form ini: form klien memang
  * tidak punya sel untuk itu.
+ *
+ * Sesi yang sama juga memperbaiki 居住 (`N24:N30`): `TERPISAH` dan `MANDIRI`
+ * tercetak `同居` karena pemetaannya hanya mengenal `TIDAK|BEDA|LUAR` —
+ * lihat `tinggalJp`.
  */
 import type { CvTemplate, CandidateData, RenderContext, RenderResult } from '../types';
 import { RIREKISHO_FIRMA_BASE64 } from '../templates/rirekisho-firma.b64';
@@ -367,11 +371,21 @@ function hubunganJp(raw: unknown): string {
   return s(raw);
 }
 
-/** 居住: `同居` (serumah) atau `別居` (terpisah). */
+/**
+ * 居住: `同居` (serumah), `別居` (terpisah), `独立` (mandiri).
+ *
+ * Nilai yang disimpan form adalah TIGA kata dari `TINGGAL_PAIRS` — `SERUMAH`,
+ * `TERPISAH`, `MANDIRI`. Versi lama hanya memeriksa `TIDAK|BEDA|LUAR`, jadi
+ * `TERPISAH` dan `MANDIRI` lolos ke cabang terakhir dan tercetak **同居**
+ * (tinggal bersama). Terukur pada ASJ10011: ayah (`TERPISAH`) tercetak 同居
+ * padahal anaknya (`SERUMAH`) juga 同居 — dua baris berbeda jadi sama.
+ * `PISAH` ditambahkan supaya `TERPISAH` tidak perlu dicocokkan utuh.
+ */
 function tinggalJp(raw: unknown): string {
   const t = s(raw).toUpperCase();
   if (!isGood(t)) return '';
-  if (t.includes('TIDAK') || t.includes('BEDA') || t.includes('LUAR')) return '別居';
+  if (/MANDIRI|INDEPENDEN|SENDIRI/.test(t)) return '独立';
+  if (/TIDAK|BEDA|LUAR|PISAH/.test(t)) return '別居';
   return '同居';
 }
 
