@@ -472,6 +472,14 @@ describe('rirekisho-firma · baris 31-33 ditulis dua sel (2026-11-28)', () => {
     expect(c.G31).toBe('JFT BASIC');
   });
 
+  it('nama ujian tidak menyalin kata lain dari teks bebas (`JLPT N4 LULUS`)', () => {
+    const d = jft();
+    d.sertifikasi = { ...d.sertifikasi, bahasa: 'JLPT N4 LULUS', level_bahasa_jepang: '' };
+    const c = buildValues(d);
+    expect(c.D31).toBe('N4');
+    expect(c.G31).toBe('JLPT'); // bukan `JLPT LULUS`
+  });
+
   it('tanpa ujian sama sekali, sel level & nama ujian dibiarkan kosong', () => {
     const d = kandidat();
     d.sertifikasi = {} as CandidateData['sertifikasi'];

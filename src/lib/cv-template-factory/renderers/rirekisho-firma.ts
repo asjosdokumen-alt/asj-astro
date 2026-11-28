@@ -90,6 +90,7 @@ import { RIREKISHO_FIRMA_BASE64 } from '../templates/rirekisho-firma.b64';
 import { isGood, isLpkTingkat, batasiRiwayatSekolah } from '../../helpers_cv';
 import { jpTerm, sudahJp } from '../../cv-jp-terms';
 import { isCurrent } from '../../cvPeriod';
+import { UJIAN_BAHASA } from '../../opsi-form';
 import {
   buildXlsxForm,
   birthDate,
@@ -258,16 +259,25 @@ function levelDari(raw: unknown): string {
  * Nama ujian dari kolom `bahasa` — `JFT-BASIC A2` → `JFT BASIC`,
  * `JLPT N4` → `JLPT`, `BJT` → `BJT`. Levelnya dibuang karena sudah pindah ke
  * sel pertama (`D31`); tanda hubung dibuang karena form menulis dengan spasi.
+ *
+ * Daftar namanya DITURUNKAN dari `UJIAN_BAHASA` (satu pemilik kosakata ujian),
+ * bukan diketik ulang: teks bebas lama seperti `JLPT N4 LULUS` dulu akan
+ * mencetak `JLPT LULUS` sebagai NAMA sertifikat. Yang tidak dikenal di daftar
+ * mengembalikan kosong — lebih baik sel kosong daripada nama ujian karangan.
  */
-function namaUjianDari(raw: unknown): string {
-  const t = bersih(raw);
-  if (!t) return '';
-  return t
+const NAMA_UJIAN_JP: string[] = UJIAN_BAHASA.map(([v]) =>
+  v
     .replace(LEVEL_UJIAN_RE, ' ')
     .replace(/[-_/]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .toUpperCase();
+    .toUpperCase(),
+).filter(Boolean);
+
+function namaUjianDari(raw: unknown): string {
+  const t = bersih(raw).toUpperCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  return NAMA_UJIAN_JP.find((n) => t.includes(n)) ?? '';
 }
 
 /**
