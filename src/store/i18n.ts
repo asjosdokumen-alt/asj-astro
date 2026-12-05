@@ -569,9 +569,9 @@ export const translations: Record<Lang, Record<string, string>> = {
     // Disalin apa adanya: teks inilah yang benar-benar tampil di legacy
     // (atribut data-lang menimpa teks inline di HTML-nya).
     "form.ai_promosi_helper": "Tuliskan kepribadian, kebiasaan, dan hal yang ingin Anda tonjolkan ke perusahaan Jepang secara singkat. Kolom ini SATU dengan soal 自己PR di modul Wawancara — menjawab di sana langsung mengisi kolom ini, dan sebaliknya.",
-    "form.ai_kelebihan_helper": "Tuliskan kelebihan Anda beserta contoh nyatanya.",
-    "form.ai_kekurangan_helper": "Tuliskan kekurangan Anda beserta cara memperbaikinya.",
-    "form.ai_keahlian_helper": "Contoh: mengelas, mengoperasikan mesin, SIM (kosongkan jika tidak ada).",
+    "form.ai_kelebihan_helper": "Tuliskan kelebihan Anda beserta contoh nyatanya — atau pilih contoh dari daftar lalu sunting.",
+    "form.ai_kekurangan_helper": "Tuliskan kekurangan Anda beserta cara memperbaikinya — atau pilih contoh dari daftar lalu sunting.",
+    "form.ai_keahlian_helper": "Pilih dari daftar keahlian (mengelas, SIM A, servis motor, memasak, dan lain-lain) atau tulis sendiri. Boleh lebih dari satu; kosongkan jika tidak ada.",
     "form.ai_hobi_helper": "Tuliskan hobi aktivitas maupun non-aktivitas beserta manfaatnya untuk Anda. Contoh: Memancing \u2014 melatih kesabaran & fokus.",
     "form.ai_alasan_helper": "Tuliskan alasan memilih bidang kerja ini dan apa yang membuat Anda tertarik.",
     "form.ai_motivasi_helper": "Alasan utama Anda ingin bekerja atau belajar di Jepang.",

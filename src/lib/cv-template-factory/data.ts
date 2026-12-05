@@ -1,5 +1,6 @@
 ﻿import type { CandidateData } from './types';
 import { getPath, makeV, mergeArrRiwayat, normalizeRiwayatFor, getTingkatVal, sortRiwayatKronologis, riwayatKeyOf } from '../helpers_cv';
+import { usiaCetak } from '../usia';
 
 const KEYOF: Record<string, (e: Record<string, unknown>) => string> = {
   pendidikan: (e) => riwayatKeyOf('pendidikan', e),
@@ -35,6 +36,16 @@ export function normalizeMasterData(row: Record<string, unknown>): CandidateData
 
   const uploads = row.uploads as Record<string, unknown> | undefined;
 
+  /* USIA DIHITUNG ULANG, BUKAN DISALIN (2026-12-05).
+     `umur` adalah kolom yang disimpan sekali saat kandidat mengisi form; ia
+     tidak ikut bertambah ketika tahun berganti. Akibatnya CV yang dicetak
+     setahun kemudian menulis umur yang lama — pemilik menemukan kandidat 21
+     tahun masih tercetak 20. Tanggal lahir tidak pernah berubah, jadi ia yang
+     menjadi sumber; kolom `umur` hanya jaring kalau tanggalnya kosong/rusak.
+     Satu perbaikan di sini menutup SEMUA renderer (xlsx/docx/pdf/excel/firma/
+     jipa/rirekisho) karena semuanya membaca `identitas.umur` dari objek ini. */
+  const tglLahir = v('TGLLAHIR', 'TANGGALLAHIR', 'identitas.tgl_lahir');
+
   return {
     identitas: {
       // 🔴 `identitas.nama_lengkap` WAJIB ada di daftar: `getDrafCvMaster`
@@ -47,7 +58,7 @@ export function normalizeMasterData(row: Record<string, unknown>): CandidateData
       tempat_lahir: v('TEMPATLAHIR', 'identitas.tempat_lahir'),
       tempat_lahir_jp: v('TEMPATLAHIRJP', 'identitas.tempat_lahir_jp'),
       tgl_lahir: v('TGLLAHIR', 'TANGGALLAHIR', 'identitas.tgl_lahir'),
-      umur: v('USIA', 'UMUR', 'identitas.umur'),
+      umur: usiaCetak(tglLahir, v('USIA', 'UMUR', 'identitas.umur')),
       gender: v('GENDER', 'JENISKELAMIN', 'identitas.gender'),
       agama: v('AGAMA', 'identitas.agama'),
       agama_jp: v('AGAMAJP', 'identitas.agama_jp'),

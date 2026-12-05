@@ -15,6 +15,8 @@ import {
   withOther, isKnown, selectState, resolveOther, withEmpty, labelJp,
   valuesOf, GENDER_PAIRS, AGAMA_PAIRS, STATUS_NIKAH_PAIRS, TANGAN_PAIRS,
   YA_TIDAK_PAIRS, RIWAYAT_JEPANG_PAIRS, BAHASA_JEPANG, GOLONGAN_DARAH,
+  BIDANG_KERJA, KEAHLIAN, SARAN_PROMO, SARAN_LEBIH, SARAN_KURANG, SARAN_HOBI,
+  SARAN_MOTIVASI, SARAN_ALASAN, SARAN_PULANG, SARAN_KEINGINAN, SARAN_TUJUAN,
 } from './opsi-form';
 
 describe('opsi-form — paritas nilai legacy', () => {
@@ -490,5 +492,44 @@ describe('KOTA — daftar kota Indonesia (dipakai paspor, sekolah, kerja)', () =
   it('tidak ada nilai kembar', () => {
     const dupes = [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
     expect(dupes).toEqual([]);
+  });
+});
+
+describe('opsi-form — 特技 dan saran jawaban (2026-12-05)', () => {
+  it('BIDANG_KERJA memuat HOME INDUSTRI dan bidang yang sering dipakai LPK', () => {
+    // Pemilik 2026-12-05: "bidang kerjanya keknya terlalu sedikit, kek home
+    // industri ga ada, terpaksa saya tadi isi manufaktur". Daftar yang kurang
+    // memaksa jawaban yang salah di 業種 form Jepang.
+    const nilai = BIDANG_KERJA.map(([v]) => v);
+    for (const wajib of ['HOME INDUSTRI', 'KERAJINAN / HANDICRAFT', 'FARMASI & KOSMETIK', 'PERAWATAN GEDUNG', 'SAMPAH & DAUR ULANG']) {
+      expect(nilai, `BIDANG_KERJA kehilangan ${wajib}`).toContain(wajib);
+    }
+    expect(nilai.length).toBeGreaterThan(40);
+  });
+
+  it('BIDANG_KERJA tidak punya nilai kembar', () => {
+    const nilai = BIDANG_KERJA.map(([v]) => v);
+    expect([...new Set(nilai)].length).toBe(nilai.length);
+  });
+
+  it('KEAHLIAN mencakup semua sektor dan tiap butir punya kanji', () => {
+    expect(KEAHLIAN.length).toBeGreaterThanOrEqual(45);
+    for (const [id, jp] of KEAHLIAN) {
+      expect(id.trim(), 'teks Indonesia kosong').not.toBe('');
+      // Sisi Jepang DICETAK ke form, jadi harus kanji/kana — bukan Latin.
+      expect(jp, `kanji hilang untuk ${id}`).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    }
+    const nilai = KEAHLIAN.map(([v]) => v);
+    expect([...new Set(nilai)].length).toBe(nilai.length);
+  });
+
+  it('setiap kolom esai punya saran dengan pasangan Indonesia–Jepang', () => {
+    for (const daftar of [SARAN_PROMO, SARAN_LEBIH, SARAN_KURANG, SARAN_HOBI, SARAN_MOTIVASI, SARAN_ALASAN, SARAN_PULANG, SARAN_KEINGINAN, SARAN_TUJUAN]) {
+      expect(daftar.length).toBeGreaterThanOrEqual(3);
+      for (const [id, jp] of daftar) {
+        expect(id.length).toBeGreaterThan(20);
+        expect(jp).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+      }
+    }
   });
 });

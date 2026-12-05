@@ -15,9 +15,22 @@ describe('normalizeMasterData', () => {
     expect(data.identitas.nama_lengkap).toBe('Tanaka');
     expect(data.identitas.gender).toBe('PEREMPUAN');
     expect(data.identitas.tgl_lahir).toBe('1990-01-15');
-    expect(data.identitas.umur).toBe('33');
+    /* Usia DIHITUNG dari tanggal lahir (2026-12-05), bukan disalin dari kolom
+       `usia`. Kolom itu disimpan sekali dan tidak bertambah saat tahun
+       berganti; baris di atas masih menulis 33 untuk orang kelahiran 1990.
+       Angka harapan dihitung di tes supaya tidak basi setiap Januari. */
+    const kini = new Date();
+    let harap = kini.getFullYear() - 1990;
+    if (kini.getMonth() < 0 || (kini.getMonth() === 0 && kini.getDate() < 15)) harap -= 1;
+    expect(data.identitas.umur).toBe(String(harap));
+    expect(data.identitas.umur).not.toBe('33');
     expect(data.fisik.tb).toBe('175');
     expect(data.fisik.bb).toBe('70');
+  });
+
+  it('usia memakai kolom tersimpan hanya kalau tanggal lahirnya tidak ada', () => {
+    const data = normalizeMasterData({ nama_lengkap: 'Sato', usia: '33' });
+    expect(data.identitas.umur).toBe('33');
   });
 
   it('resolves nested AIDATAJSON fields', () => {

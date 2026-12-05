@@ -1426,6 +1426,27 @@ export const BIDANG_KERJA: Opsi[] = [
   ['KEBERSIHAN & LAUNDRY', 'KEBERSIHAN & LAUNDRY (清掃・洗濯)'],
   ['KEAMANAN', 'KEAMANAN (警備)'],
   ['TEKNOLOGI INFORMASI', 'TEKNOLOGI INFORMASI (情報技術)'],
+  /* ── Ditambahkan 2026-12-05 (laporan pemilik) ──────────────────────────
+     "Bidang kerjanya keknya terlalu sedikit, kek home industri ga ada,
+     terpaksa saya tadi isi manufaktur." Kandidat yang memilih bidang yang
+     paling dekat tapi salah membuat 業種 di form Jepang berbohong; daftar
+     yang kurang lengkap bukan sekadar tidak nyaman, ia memaksa jawaban yang
+     keliru. Entri baru mengikuti bentuk yang sama: nilai ASCII untuk DB,
+     label Indonesia + kanji untuk layar. */
+  ['HOME INDUSTRI', 'HOME INDUSTRI (家内工業)'],
+  ['KERAJINAN / HANDICRAFT', 'KERAJINAN / HANDICRAFT (工芸)'],
+  ['PERALATAN RUMAH TANGGA', 'PERALATAN RUMAH TANGGA (家庭用品)'],
+  ['MAINAN & PRODUK BAYI', 'MAINAN & PRODUK BAYI (玩具・ベビー用品)'],
+  ['FARMASI & KOSMETIK', 'FARMASI & KOSMETIK (医薬品・化粧品)'],
+  ['PERAWATAN KENDARAAN / BENGKEL', 'PERAWATAN KENDARAAN / BENGKEL (自動車整備)'],
+  ['PERAWATAN GEDUNG', 'PERAWATAN GEDUNG (ビル管理)'],
+  ['SAMPAH & DAUR ULANG', 'SAMPAH & DAUR ULANG (廃棄物・リサイクル)'],
+  ['MARITIM & PELAYARAN', 'MARITIM & PELAYARAN (海運)'],
+  ['PENERBANGAN & BANDARA', 'PENERBANGAN & BANDARA (航空)'],
+  ['TELEKOMUNIKASI', 'TELEKOMUNIKASI (通信)'],
+  ['MEDIA & HIBURAN', 'MEDIA & HIBURAN (メディア・娯楽)'],
+  ['OLAHRAGA & REKREASI', 'OLAHRAGA & REKREASI (スポーツ・レジャー)'],
+  ['PENELITIAN & LABORATORIUM', 'PENELITIAN & LABORATORIUM (研究・検査)'],
 ];
 
 /** スポーツ — KINKI `E16`. Nilai = istilah Jepang yang dicetak. */
@@ -1460,6 +1481,173 @@ export const BULAN_SIM: Opsi[] = [
 
 /* 地域 (KINKI `J19`) memakai `PROVINSI` yang sudah ada di atas — jangan bikin
    daftar kedua: dua daftar provinsi akan berbeda begitu ada pemekaran. */
+
+/* ══════════════════════════════════════════════════════════════════════════
+   3g. SARAN JAWABAN — daftar pilih untuk kolom ESAI dan 特技
+   ══════════════════════════════════════════════════════════════════════════
+
+   KENAPA ADA (pemilik 2026-12-05):
+   *"di jiko pr & cv ai kan sudah ada tuh keahlian khusus, bisa kasih pilihan
+   dropdownnya ga … intinya di cv ai bisa pilih dropdown atau ketik manual
+   esai sendiri."*
+
+   Kandidat LPK umumnya belum pernah menulis 自己PR, dan yang mereka tulis
+   pertama kali biasanya kosong ("saya disiplin") atau hasil salin-tempel yang
+   tidak nyambung dengan pekerjaan yang dilamar. Di sisi lain, latihan
+   wawancara (`MensetsuForm`) SUDAH memberi contoh jawaban per soal — jadi
+   kandidat melihat contoh di satu halaman dan kotak kosong di halaman lain.
+
+   Bentuknya SENGAJA bukan `<select>` yang mengikat nilai: pilihannya hanya
+   MENGISI kotak, lalu kandidat menyunting sesukanya. Teks yang tersimpan
+   tetap tulisan kandidat, bukan id pilihan — karena CV Jepang membaca kalimat,
+   bukan kode.
+
+   Setiap entri `[teks Indonesia, teks Jepang]`:
+     • teks Indonesia yang dimasukkan ke kotak kiri (boleh panjang, ini yang
+       disunting kandidat),
+     • teks Jepang yang masuk ke kotak kanan. Untuk esai isinya kalimat utuh;
+       untuk 特技 isinya nama kanji saja supaya daftar keahlian tetap ringkas
+       di form cetak.
+   Tambahan untuk 特技: keterangan singkat dalam tanda kurung ikut masuk ke
+   sisi Indonesia — itu yang diminta pada catatan referensi (pilih judul,
+   detailnya terisi otomatis, lalu diedit). */
+
+/**
+ * Satu saran: `[teks Indonesia, teks Jepang]`.
+ *
+ * Label elemen tuple (`[id: string, jp: string]`) SENGAJA tidak dipakai:
+ * indexer membaca `id`/`jp` sebagai referensi simbol dan melaporkannya
+ * sebagai unresolved (`build.test.ts` menuntut daftar itu kosong). Doc comment
+ * ini yang menjaga makna kedua posisi.
+ */
+export type SaranJawaban = [string, string];
+
+/** 特技 — daftar keahlian yang paling sering dicetak di CV magang/SSW. */
+export const KEAHLIAN: SaranJawaban[] = [
+  /* Kuliner & pengolahan makanan */
+  ['MEMASAK MASAKAN INDONESIA (rawon, soto, rendang, nasi goreng)', 'インドネシア料理'],
+  ['MEMASAK MASAKAN JEPANG (kari, karaage, tamagoyaki, miso shiru)', '日本料理・和食'],
+  ['MEMASAK TUMISAN / CHINESE FOOD (capcay, kwetiau, tumis sayur)', '中華料理・炒め物'],
+  ['MEMBUAT KUE & ROTI (menakar, menguleni, memanggang)', '製菓・パン作り'],
+  ['MEMOTONG SAYUR & DAGING CEPAT (pisau dapur, ukuran seragam)', '包丁技術・野菜の千切り'],
+  ['MEMBERSIHKAN & MEMFILET IKAN', '魚のさばき方'],
+  ['MEMBUAT BEKAL & MENATA MAKANAN (bento)', '弁当作り・盛り付け'],
+  /* Elektronik, listrik & gadget */
+  ['MEMPERBAIKI ELEKTRONIK RUMAH TANGGA (kipas, rice cooker, setrika, mesin cuci)', '家電製品の修理'],
+  ['INSTALASI LISTRIK DASAR (kabel, saklar, stopkontak, tespen)', '電気配線・コンセント修理'],
+  ['MENYOLDER KOMPONEN ELEKTRONIK (PCB)', 'はんだ付け・基板修理'],
+  ['SERVIS HP / SMARTPHONE (baterai, layar, konektor charger)', 'スマートフォンの修理'],
+  ['MERAKIT & SERVIS KOMPUTER / LAPTOP', 'パソコンの組み立て・修理'],
+  ['MEMBERSIHKAN & MERAWAT AC', 'エアコンの清掃・メンテナンス'],
+  /* Otomotif & mesin */
+  ['SERVIS SEPEDA MOTOR (oli, rem, rantai, busi, aki)', 'バイクの整備・修理'],
+  ['PERAWATAN MOBIL DASAR (oli, radiator, aki, ban)', '自動車のメンテナンス'],
+  ['GANTI BAN & TAMBAL BAN', 'タイヤ交換・パンク修理'],
+  ['MERAWAT MESIN PERTANIAN / MESIN POTONG RUMPUT', '農機具・草刈り機の整備'],
+  /* Mengemudi & alat berat */
+  ['MENGEMUDI MOBIL MANUAL & MATIC', '普通自動車の運転（MT・AT）'],
+  ['MENGEMUDI TRUK / PIKAP', 'トラックの運転'],
+  ['MENGENDARAI SEPEDA MOTOR', 'バイクの運転'],
+  ['MENGOPERASIKAN FORKLIFT', 'フォークリフトの操作'],
+  ['MENGOPERASIKAN ALAT BERAT (ekskavator, crane)', '重機操作（ユンボ・クレーン）'],
+  /* Pertukangan, konstruksi & manufaktur */
+  ['PERTUKANGAN KAYU (mengukur, memotong, menyerut, menyambung)', '木工・大工仕事'],
+  ['MEMBUAT & MERAKIT FURNITUR (amplas, plitur)', '家具の組み立て・製作'],
+  ['MENGELAS LISTRIK / MIG / TIG', '溶接（アーク・半自動）'],
+  ['MENGECAT (kuas, roll, spray gun)', '塗装・ペンキ塗り'],
+  ['PLESTER SEMEN & PASANG KERAMIK', '左官・タイル貼り'],
+  ['MERAKIT BESI BETON & PERANCAH', '鉄筋・足場の組み立て'],
+  ['INSTALASI PIPA AIR & PERBAIKAN KRAN', '配管・水道修理'],
+  ['PENGUKURAN PRESISI (jangka sorong, mikrometer)', '正確な計測・ノギス使用'],
+  /* Menjahit & kerajinan */
+  ['MENJAHIT DENGAN MESIN & TANGAN', 'ミシン操作・裁縫'],
+  ['MENYETRIKA & MELIPAT PAKAIAN RAPI', 'アイロンがけ・衣類たたみ'],
+  ['MERAJUT & KERAJINAN TANGAN', '編み物・ハンドメイド'],
+  /* Pertanian, peternakan & perikanan */
+  ['BUDIDAYA SAYUR & BUAH (menanam, memupuk, memanen)', '野菜・果物の栽培'],
+  ['MEMOTONG RUMPUT & MEMANGKAS DAHAN', '草刈り・剪定'],
+  ['MERAWAT TERNAK (sapi, babi, ayam)', '家畜の世話'],
+  ['TALI-TEMALI & MENAMBAL JARING', 'ロープワーク・網の修理'],
+  /* Kaigo, kebersihan & perhotelan */
+  ['KEBERSIHAN & KERAPIAN (budaya 5S)', '掃除・整理整頓（5S）'],
+  ['MERAPIKAN TEMPAT TIDUR (bed making hotel)', 'ベッドメイキング'],
+  ['BERKOMUNIKASI DENGAN LANSIA (sabar, nada lembut)', '高齢者とのコミュニケーション'],
+  ['CEPAT MENGHAPAL WAJAH & NAMA', '人の顔と名前を覚えること'],
+  /* Komputer & kreatif */
+  ['MICROSOFT WORD & EXCEL (rumus dasar)', 'Word・Excelでの資料作成'],
+  ['INPUT DATA & MENGETIK CEPAT', 'データ入力・タイピング'],
+  ['EDIT VIDEO & DESAIN GRAFIS (CapCut, Canva)', '動画編集・画像加工'],
+  ['FOTOGRAFI (dokumentasi produk & acara)', '写真撮影'],
+  /* Bahasa, musik & kebiasaan kerja */
+  ['BAHASA INGGRIS (percakapan dasar–menengah)', '英語'],
+  ['BERMAIN GITAR / ALAT MUSIK', 'ギター・楽器演奏'],
+  ['BANGUN PAGI & DISIPLIN WAKTU', '早起き・時間厳守'],
+  ['KERJA FISIK & ANGKAT BEBAN (20–40 kg)', '体力仕事・重量物の運搬'],
+  ['MENGATUR KEUANGAN & HEMAT', '節約・家計管理'],
+];
+
+/* ── Contoh jawaban esai (自己PR dan kawan-kawan) ─────────────────────────
+   Kalimatnya sengaja PENDEK dan spesifik: contoh yang terlalu bagus membuat
+   kandidat menyalin tanpa berpikir, contoh yang terlalu umum tidak menolong.
+   Angka dan bidang di dalamnya adalah contoh yang harus DIGANTI kandidat. */
+
+export const SARAN_PROMO: SaranJawaban[] = [
+  ['Saya lulusan SMK jurusan otomotif dan punya pengalaman magang 6 bulan di bengkel. Saya terbiasa bekerja dalam tim dan disiplin waktu.', '高校の自動車科を卒業し、整備工場で6か月間インターンシップを経験しました。チームワークと時間を守ることを心がけています。'],
+  ['Saya bekerja sebagai operator produksi selama 2 tahun. Saya terbiasa bekerja dengan target, prosedur keselamatan, dan pemeriksaan kualitas.', '2年間、工場の生産オペレーターとして働きました。目標管理、安全手順、品質検査に慣れています。'],
+  ['Saya cepat mempelajari hal baru dan senang bekerja dengan tangan. Saya pernah memperbaiki mesin jahit sendiri dan membantu usaha keluarga.', '新しいことを早く学ぶことが得意で、手を動かす仕事が好きです。ミシンを自分で修理した経験があり、家業も手伝っていました。'],
+  ['Saya anak kedua dari tiga bersaudara. Saya terbiasa mandiri, disiplin, dan bertanggung jawab sejak kecil.', '三人兄弟の次男です。子どもの頃から自立し、規律と責任感を身につけてきました。'],
+];
+
+export const SARAN_LEBIH: SaranJawaban[] = [
+  ['Disiplin dan tepat waktu — selama bekerja saya tidak pernah datang terlambat.', '規律正しく時間を守ります。仕事の間、遅刻したことはありません。'],
+  ['Cepat belajar hal baru — saya bisa mengoperasikan mesin baru dalam waktu satu minggu.', '新しいことを早く覚えます。新しい機械は1週間で操作できるようになりました。'],
+  ['Teliti dan sabar — saya memeriksa hasil pekerjaan sebelum diserahkan.', '丁寧で我慢強いです。作業が終わったら必ず確認してから提出します。'],
+  ['Kompak bekerja dalam tim — saya biasa bekerja dengan 10 orang dalam satu lini produksi.', 'チームワークを大切にします。生産ラインで10人と一緒に働いた経験があります。'],
+];
+
+export const SARAN_KURANG: SaranJawaban[] = [
+  ['Saya kurang percaya diri berbicara di depan banyak orang, jadi saya berlatih aktif bertanya dalam diskusi.', '大勢の前で話すのが少し苦手なので、話し合いでは進んで質問するようにしています。'],
+  ['Bahasa Jepang saya masih dasar, karena itu saya belajar setiap hari dan mengikuti kursus.', '日本語はまだ初級なので、毎日勉強し、日本語学校にも通っています。'],
+  ['Saya mudah gugup menghadapi hal baru, jadi saya menyiapkan catatan dan bertanya lebih dulu kepada senior.', '新しいことに緊張しやすいので、事前にメモを準備し、先輩に確認するようにしています。'],
+  ['Saya kadang terlalu fokus pada satu pekerjaan, jadi sekarang saya membuat daftar prioritas harian.', '一つの作業に集中しすぎることがあるので、今は毎日優先順位のメモを作っています。'],
+];
+
+export const SARAN_HOBI: SaranJawaban[] = [
+  ['Futsal — melatih kerja sama tim dan menjaga kebugaran.', 'フットサル — チームワークを学び、体力を保つことができます。'],
+  ['Memancing — melatih kesabaran dan fokus.', '釣り — 我慢強さと集中力を養えます。'],
+  ['Memasak — melatih ketelitian dan kemandirian.', '料理 — 丁寧さと自立心を身につけられます。'],
+  ['Bersepeda — menjaga kesehatan dan disiplin waktu.', 'サイクリング — 健康維持と時間の管理に役立ちます。'],
+];
+
+export const SARAN_MOTIVASI: SaranJawaban[] = [
+  ['Saya ingin bekerja di Jepang untuk meningkatkan keterampilan dan membantu ekonomi keluarga.', '日本の技術を学び、家族の生活を支えるために日本で働きたいです。'],
+  ['Saya ingin merasakan budaya kerja disiplin di Jepang dan menerapkannya saat kembali ke Indonesia.', '日本の規律ある働き方を学び、帰国後に生かしたいです。'],
+  ['Saya ingin menabung untuk biaya pendidikan adik dan modal usaha sendiri.', '弟の学費と自分の開業資金を貯めるために、日本で働きたいです。'],
+];
+
+export const SARAN_ALASAN: SaranJawaban[] = [
+  ['Bidang ini sesuai dengan jurusan dan pengalaman kerja saya.', 'この分野は自分の専攻と仕事の経験に合っています。'],
+  ['Teknologi di bidang ini lebih maju di Jepang, jadi saya bisa belajar lebih banyak.', 'この分野は日本の技術が進んでいるので、もっと多くを学べます。'],
+  ['Bidang ini banyak dibutuhkan di Jepang dan sesuai dengan cita-cita saya.', 'この分野は日本で需要が高く、自分の目標にも合っています。'],
+];
+
+export const SARAN_PULANG: SaranJawaban[] = [
+  ['Saya ingin membuka usaha sendiri di bidang yang sama dengan modal dan pengalaman dari Jepang.', '日本で得た資金と経験をもとに、同じ分野で自分の事業を始めたいです。'],
+  ['Saya ingin bekerja di perusahaan Jepang di Indonesia dengan posisi yang lebih baik.', 'インドネシアにある日系企業で、より良い立場で働きたいです。'],
+  ['Saya ingin membantu orang tua dan membuka lapangan kerja bagi orang di sekitar saya.', '両親を助け、周りの人のために仕事を作りたいです。'],
+];
+
+export const SARAN_KEINGINAN: SaranJawaban[] = [
+  ['Saya ingin menjadi tenaga ahli yang dipercaya dan bisa memimpin tim.', '信頼される技術者になり、チームをまとめられるようになりたいです。'],
+  ['Saya ingin membeli rumah dan kendaraan untuk keluarga.', '家族のために家と車を買いたいです。'],
+  ['Saya ingin membuka bengkel atau usaha sendiri setelah pulang.', '帰国後は自分の工場や店を開きたいです。'],
+];
+
+export const SARAN_TUJUAN: SaranJawaban[] = [
+  ['Saya ingin menguasai keterampilan teknis tingkat Jepang dan mendapat sertifikat keahlian.', '日本の水準の技術を身につけ、技能の資格を取りたいです。'],
+  ['Saya ingin memperbaiki kemampuan bahasa Jepang dan memahami budaya kerja Jepang.', '日本語力を高め、日本の働く文化を理解したいです。'],
+  ['Saya ingin menabung untuk masa depan dan membantu keluarga.', '将来のために貯金し、家族を助けたいです。'],
+];
 
 /* ══════════════════════════════════════════════════════════════════════════
    4. Sentinel helpers — "Lainnya / ketik manual"
@@ -1763,6 +1951,7 @@ if (import.meta.env?.DEV) {
   for (const list of [
     ['JURUSAN', JURUSAN],
     ['PEKERJAAN', PEKERJAAN],
+    ['KEAHLIAN', KEAHLIAN as Opsi[]],
   ] as const) {
     const [name, values] = list;
     const seen = new Set<string>();

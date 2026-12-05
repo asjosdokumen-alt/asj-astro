@@ -32,9 +32,14 @@ import {
   /* Angka & ukuran berlabel Jepang (2026-11-13): nilai tetap angka, label
      yang berbahasa Jepang — lihat catatan di `opsi-form.ts` §3f. */
   LAMA_ASRAMA, LAMA_KERJA_JP, VISUS_MATA, KOTA, BIDANG_KERJA,
-  labelJp, pairDisplay, type Opsi,
+  /* Saran jawaban (2026-12-05): kolom esai boleh DIISI dari daftar, lalu
+     disunting — bukan dropdown yang mengikat nilai. Lihat `TextAreaPair`. */
+  KEAHLIAN, SARAN_PROMO, SARAN_LEBIH, SARAN_KURANG, SARAN_HOBI,
+  SARAN_MOTIVASI, SARAN_ALASAN, SARAN_PULANG, SARAN_KEINGINAN, SARAN_TUJUAN,
+  labelJp, pairDisplay, type Opsi, type SaranJawaban,
 } from '../../lib/opsi-form';
 import { levelOptions, sortEduRows, tingkatLabel } from '../../lib/cvRows';
+import { umurDariTglLahir } from '../../lib/usia';
 import { isCurrent, joinPeriod, monthLabel, monthOptions, PERIODE_SEKARANG, splitPeriod, yearOptions } from '../../lib/cvPeriod';
 import { useOverlay } from '../ui/useOverlay';
 import DocumentPreviewModal from '../DocumentPreviewModal';
@@ -376,20 +381,13 @@ const waFromUrl = () => { try { return new URLSearchParams(window.location.searc
  * existing value instead of wiping the field — legacy `syncUmurFromTglLahir`
  * behaved the same way, and a blank derived field is worse than a stale one
  * because nothing tells the candidate it stopped being computed.
+ *
+ * Implementasinya tinggal di `lib/usia.ts` sejak 2026-12-05: CV yang dicetak
+ * (template + rirekisho admin) memakai aturan yang SAMA, dan dulu aturan itu
+ * disalin di tiga tempat dengan hasil yang berbeda.
  */
 export function ageFromIso(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
-  if (!m) return '';
-  const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
-  const born = new Date(y, mo, d);
-  // Reject rollovers (2024-02-31 becomes March) — a nonsense date must not
-  // silently produce a plausible age.
-  if (born.getFullYear() !== y || born.getMonth() !== mo || born.getDate() !== d) return '';
-  const now = new Date();
-  let age = now.getFullYear() - born.getFullYear();
-  const beforeBirthday = now.getMonth() < mo || (now.getMonth() === mo && now.getDate() < d);
-  if (beforeBirthday) age -= 1;
-  return age >= 0 && age < 130 ? String(age) : '';
+  return umurDariTglLahir(iso);
 }
 
 function sanitizeAiHtml(text: string): string {
@@ -689,7 +687,13 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
         // `waTarget`, bukan `draftWa` — pada jalur kandidat `cv.hp` sudah diisi
         // oleh gate login, dan memaksanya di sini akan menghilangkan validasi
         // "Nomor WA belum diisi." yang dijaga tes.
-        setCv(prev => ({ ...prev, ...loaded, hp: loaded.hp || prev.hp || waTarget || '' }));
+        /* USIA DISEGARKAN SAAT DRAF DIMUAT (2026-12-05). `umur` adalah kolom
+           yang disimpan sekali; kalau draf dibuka setahun kemudian angkanya
+           sudah basi — pemilik menemukan kandidat 21 tahun masih 20. Tanggal
+           lahir tidak berubah, jadi usia diturunkan darinya; nilai tersimpan
+           hanya dipakai kalau tanggalnya kosong/rusak. */
+        const umurSegar = ageFromIso(String(loaded.tgllahir || ''));
+        setCv(prev => ({ ...prev, ...loaded, umur: umurSegar || loaded.umur || '', hp: loaded.hp || prev.hp || waTarget || '' }));
       } catch (e) {
         if (alive) showToast('Gagal memuat draf CV: ' + (e as Error).message, 'error');
       } finally {
@@ -878,7 +882,10 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
         // Sebelum ini `isiYangKosongSaja` mengabaikannya tanpa jejak, dan
         // keluhan yang muncul adalah "AI-nya tidak mengisi apa-apa".
         const { hasil, konflik: bentrok } = patchAiDenganKonflik(cv, patch);
-        setCv(hasil);
+        /* AI boleh mengisi `umur` dari KTP, tetapi angka yang diketik model
+           tidak boleh mengalahkan tanggal lahir yang sama-sama ia isi —
+           selisih satu tahun langsung terlihat di CV cetak. */
+        setCv({ ...hasil, umur: ageFromIso(hasil.tgllahir) || hasil.umur });
         if (bentrok.length) setKonflik(bentrok);
         else showToast(t('toast.saved'), 'success');
       }
@@ -1200,7 +1207,11 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
              state dan tidak pernah mendarat di kolom — rirekisho tetap mencetak
              nilai lama (atau kata Indonesia, seperti "Jepang"). */
           tempat_lahir_jp: cv.tmplahir_jp,
-          tgl_lahir: cv.tgllahir, umur: cv.umur, gender: cv.gender, agama: cv.agama,
+          /* Usia yang DIKIRIM adalah hasil hitung, bukan angka lama di state:
+             kalau kandidat membuka draf setahun kemudian lalu menekan Simpan,
+             kolom `umur` ikut diperbarui — bukan menyimpan angka basi sekali
+             lagi (laporan pemilik 2026-12-05). */
+          tgl_lahir: cv.tgllahir, umur: ageFromIso(cv.tgllahir) || cv.umur, gender: cv.gender, agama: cv.agama,
           /* The kanji halves of the paired columns. `PairSelect` fills them from
              the registry, but they are separate columns on the printed CV and the
              candidate may hand-correct them — so they must be sent, not
@@ -1436,6 +1447,12 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
     setCv(prev => ({ ...prev, tgllahir: value, umur: ageFromIso(value) || prev.umur }));
     setTouchedFields(prev => (prev.has('tgllahir') ? prev : new Set(prev).add('tgllahir')));
   };
+
+  /* Usia SELALU ditampilkan dari tanggal lahir kalau tanggalnya sah. Kolom
+     `umur` di state hanya cadangan untuk draf lama yang tanggalnya kosong —
+     tanpa ini, form membuka angka 20 untuk orang yang sudah 21 dan kandidat
+     tidak punya cara memperbaikinya (laporan pemilik 2026-12-05). */
+  const umurHitung = ageFromIso(cv.tgllahir);
 
   if (loginGate) {
     return (
@@ -1787,7 +1804,14 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
                   show an age that contradicts its own birth date. */}
               <Field label={t("cv.field_tgl_lahir")} id="tgllahir" value={cv.tgllahir} type="date"
                 touched={touchedFields.has('tgllahir')} onInput={handleTglLahir} />
-              <Field label={t("form.mf_usia")} id="umur" value={cv.umur} center unit="thn" mode="numeric"
+              {/* USIA = TURUNAN, BUKAN ISIAN. Kalau tanggal lahirnya sah, kotak
+                  ini hanya MEMBACA hasil hitung dan tahunnya bertambah sendiri
+                  setiap ulang tahun — itulah keluhan "harusnya sudah 21 kok
+                  masih 20". Kalau tanggalnya kosong/rusak ia tetap bisa
+                  diketik, supaya draf lama tidak kehilangan angkanya. */}
+              <Field label={t("form.mf_usia")} id="umur" value={umurHitung || cv.umur} center unit="thn" mode="numeric"
+                readonly={!!umurHitung}
+                hint={umurHitung ? 'Dihitung otomatis dari tanggal lahir.' : 'Isi tanggal lahir agar usia bertambah sendiri.'}
                 touched={touchedFields.has('umur')} onInput={(v) => handleManualEdit('umur', v)} />
               <PairSelect label={t("form.mf_gender")} id="gender" value={cv.gender} pairs={GENDER_PAIRS}
                 touched={touchedFields.has('gender')} testId="ai-pair-gender"
@@ -2045,18 +2069,19 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
             </div>
             <div class="u-grid-auto u-grid-auto--form gap-3">
               <div class="space-y-2">
-                <TextAreaPair label={t("cv.field_promo_diri")} helper={t("form.ai_promosi_helper")} idId="promo_id" idJp="promo_jp" valueId={cv.promo_id} valueJp={cv.promo_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_kelebihan")} helper={t("form.ai_kelebihan_helper")} idId="lebih_id" idJp="lebih_jp" valueId={cv.lebih_id} valueJp={cv.lebih_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_kekurangan")} helper={t("form.ai_kekurangan_helper")} idId="kurang_id" idJp="kurang_jp" valueId={cv.kurang_id} valueJp={cv.kurang_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.hobi")} helper={t("form.ai_hobi_helper")} idId="hobi_id" idJp="hobi_jp" valueId={cv.hobi_id} valueJp={cv.hobi_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_keahlian")} helper={t("form.ai_keahlian_helper")} idId="keahlian_id" idJp="keahlian_jp" valueId={cv.keahlian_id} valueJp={cv.keahlian_jp} onChange={updateCv} />
+                <TextAreaPair label={t("cv.field_promo_diri")} helper={t("form.ai_promosi_helper")} idId="promo_id" idJp="promo_jp" valueId={cv.promo_id} valueJp={cv.promo_jp} onChange={updateCv} saran={SARAN_PROMO} />
+                <TextAreaPair label={t("cv.field_kelebihan")} helper={t("form.ai_kelebihan_helper")} idId="lebih_id" idJp="lebih_jp" valueId={cv.lebih_id} valueJp={cv.lebih_jp} onChange={updateCv} saran={SARAN_LEBIH} />
+                <TextAreaPair label={t("cv.field_kekurangan")} helper={t("form.ai_kekurangan_helper")} idId="kurang_id" idJp="kurang_jp" valueId={cv.kurang_id} valueJp={cv.kurang_jp} onChange={updateCv} saran={SARAN_KURANG} />
+                <TextAreaPair label={t("cv.hobi")} helper={t("form.ai_hobi_helper")} idId="hobi_id" idJp="hobi_jp" valueId={cv.hobi_id} valueJp={cv.hobi_jp} onChange={updateCv} saran={SARAN_HOBI} />
+                <TextAreaPair label={t("cv.field_keahlian")} helper={t("form.ai_keahlian_helper")} idId="keahlian_id" idJp="keahlian_jp" valueId={cv.keahlian_id} valueJp={cv.keahlian_jp} onChange={updateCv}
+                  saran={KEAHLIAN} saranTambah />
               </div>
               <div class="space-y-2">
-                <TextAreaPair label={t("cv.motivasi")} helper={t("form.ai_motivasi_helper")} idId="moti_id" idJp="moti_jp" valueId={cv.moti_id} valueJp={cv.moti_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_alasan_bidang")} helper={t("form.ai_alasan_helper")} idId="alasan_id" idJp="alasan_jp" valueId={cv.alasan_id} valueJp={cv.alasan_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_rencana_pulang")} helper={t("form.ai_rencana_helper")} idId="pulang_id" idJp="pulang_jp" valueId={cv.pulang_id} valueJp={cv.pulang_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_target_pribadi")} helper={t("form.ai_keinginan_helper")} idId="keinginan_id" idJp="keinginan_jp" valueId={cv.keinginan_id} valueJp={cv.keinginan_jp} onChange={updateCv} />
-                <TextAreaPair label={t("cv.field_tujuan_jepang")} helper={t("form.ai_tujuan_helper")} idId="tujuan_id" idJp="tujuan_jp" valueId={cv.tujuan_id} valueJp={cv.tujuan_jp} onChange={updateCv} />
+                <TextAreaPair label={t("cv.motivasi")} helper={t("form.ai_motivasi_helper")} idId="moti_id" idJp="moti_jp" valueId={cv.moti_id} valueJp={cv.moti_jp} onChange={updateCv} saran={SARAN_MOTIVASI} />
+                <TextAreaPair label={t("cv.field_alasan_bidang")} helper={t("form.ai_alasan_helper")} idId="alasan_id" idJp="alasan_jp" valueId={cv.alasan_id} valueJp={cv.alasan_jp} onChange={updateCv} saran={SARAN_ALASAN} />
+                <TextAreaPair label={t("cv.field_rencana_pulang")} helper={t("form.ai_rencana_helper")} idId="pulang_id" idJp="pulang_jp" valueId={cv.pulang_id} valueJp={cv.pulang_jp} onChange={updateCv} saran={SARAN_PULANG} />
+                <TextAreaPair label={t("cv.field_target_pribadi")} helper={t("form.ai_keinginan_helper")} idId="keinginan_id" idJp="keinginan_jp" valueId={cv.keinginan_id} valueJp={cv.keinginan_jp} onChange={updateCv} saran={SARAN_KEINGINAN} />
+                <TextAreaPair label={t("cv.field_tujuan_jepang")} helper={t("form.ai_tujuan_helper")} idId="tujuan_id" idJp="tujuan_jp" valueId={cv.tujuan_id} valueJp={cv.tujuan_jp} onChange={updateCv} saran={SARAN_TUJUAN} />
                 {/* "Lama di Jepang" DIHAPUS dari form (pemilik 2026-11-13:
                     *"kek redundan sama pertanyaan harapan berapa lama kerja di
                     Jepang"*). Yang paling sering diisi kandidat adalah HARAPAN
@@ -2320,8 +2345,10 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
                       currentLabel={t('ai_cv.row_masih_bekerja')}
                       onChange={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, keluar: v } : r))} />
                     <Field label={t('ai_cv.row_perusahaan')} id={`job-perusahaan-id-${i}`} value={job.perusahaan_id}
+                      hint="Tulis apa adanya, huruf Latin."
                       onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, perusahaan_id: v } : r))} />
                     <Field label={t('ai_cv.row_perusahaan_jp')} id={`job-perusahaan-jp-${i}`} value={job.perusahaan_jp} jp
+                      hint="Nama perusahaan versi huruf Jepang — kosongkan kalau tidak tahu."
                       onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, perusahaan_jp: v } : r))} />
                     {/* 地域 — kota tempat kerja (migrasi 056), dicetak ke K27/K29/K31. */}
                     <ComboSelect label={t('ai_cv.row_kota')} id={`job-kota-${i}`} value={job.kota} pairs={KOTA}
@@ -2330,6 +2357,7 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
                       onPick={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, kota: v } : r))} />
                     <ComboSelect label={t('ai_cv.row_jabatan')} id={`job-jabatan-id-${i}`} value={job.jabatan_id}
                       pairs={PEKERJAAN} placeholder={t('ai_cv.combo_hint')}
+                      hint="Pekerjaan Anda di sana (職種) — bukan nama perusahaannya."
                       onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, jabatan_id: v } : r))}
                       onPick={(v) => editJob(l => l.map((r, j) => {
                         if (j !== i) return r;
@@ -2344,19 +2372,26 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
                       onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, jabatan_jp: v } : r))} />
                     <Field label={t('ai_cv.row_gaji')} id={`job-gaji-${i}`} value={job.gaji}
                       onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, gaji: v } : r))} />
-                    {/* ── 雇用形態 / 業種 / 備考 (migrasi 022) — dilipat ─────
-                        Ketiganya TIDAK dicetak di CV Mini dan hanya dipakai tiga
-                        form Jepang (KINKI/Firma/JIPA). Menampilkannya selalu
-                        membuat satu pekerjaan jadi 10 kolom; dilipat, siswa
-                        melihat 7 yang benar-benar penting dulu. ID tetap sama
-                        (`job-jenis-*` dst.) supaya tidak ada yang putus. */}
-                    <details class="sm:col-span-2 rounded border border-slate-700/70 bg-slate-900/30 px-2 py-1.5">
+                    {/* ── 雇用形態 / 業種 / 備考 / 退職理由 (migrasi 022/057) ──
+                        DULU DILIPAT, SEKARANG TERBUKA (pemilik 2026-12-05):
+                        *"kadang kan anak sering lupa pencet detail nya, bisa
+                        gak auto kebuka saja."* Lipatan memang menghemat tinggi,
+                        tetapi yang tersembunyi justru tiga kolom yang dicetak
+                        ke form Jepang — dan siswa yang tidak pernah membukanya
+                        mengira pekerjaannya sudah lengkap. Terbuka, satu
+                        pekerjaan menjadi 10 kolom; itu diterima pemilik karena
+                        yang hilang lebih mahal daripada yang dihemat.
+
+                        ID tetap sama (`job-jenis-*` dst.) supaya payload dan
+                        tes lama tidak putus. */}
+                    <details open class="sm:col-span-2 rounded border border-slate-700/70 bg-slate-900/30 px-2 py-1.5">
                       <summary class="flex items-center min-h-11 cursor-pointer text-[11px] font-bold text-fg-muted">
-                        Detail opsional — status kerja, bidang industri, catatan
+                        Detail pekerjaan — status kerja, bidang industri, job desk, alasan berhenti
                       </summary>
                       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 mt-2">
                         <ComboSelect label="Status kerja (雇用形態)" id={`job-jenis-${i}`} value={job.jenis}
                           pairs={JENIS_KERJA_PAIRS} placeholder="ketik atau pilih"
+                          hint="Karyawan tetap, kontrak, outsourcing, atau harian."
                           onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, jenis: v } : r))}
                           onPick={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, jenis: v } : r))} />
                         {/* BIDANG PEKERJAAN (業種) — beda dari PROFESI (職種).
@@ -2367,14 +2402,22 @@ export default function AiCvForm({ waTarget, adminMode, seedEdu = true }: AiCvFo
                             業種 di 備考). */}
                         <ComboSelect label="Bidang pekerjaan (業種)" id={`job-bidang-${i}`} value={job.bidang} pairs={BIDANG_KERJA}
                           placeholder="ketik atau pilih bidang"
+                          hint="Industri perusahaannya, bukan jabatan Anda. Contoh: pabrik makanan → MAKANAN & MINUMAN; usaha rumahan → HOME INDUSTRI."
                           onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, bidang: v } : r))}
                           onPick={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, bidang: v } : r))} />
-                        <Field label="Catatan kerja (備考)" id={`job-catatan-${i}`} value={job.catatan}
+                        {/* 備考 = kolom tempat KINKI/Firma menaruh uraian kerja.
+                            Label "Catatan kerja" membuat siswa menulis hal lain
+                            (mis. "lembur", "kontrak habis"); pemilik 2026-12-05:
+                            *"catatan kerja harusnya detail job desk nya"*. */}
+                        <Field label="Detail pekerjaan / job desk (備考)" id={`job-catatan-${i}`} value={job.catatan}
+                          ph="mis. mengelas rangka, merakit komponen, memeriksa kualitas"
+                          hint="Tulis tugas harian Anda — ini yang dibaca perusahaan Jepang."
                           onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, catatan: v } : r))} />
                         {/* 退職理由 — migrasi 057. Disimpan walau belum ada
                             template yang mencetaknya; pemilik 2026-11-12:
                             "bakal kepake, dulu ada CV model gitu". */}
                         <Field label={t('ai_cv.row_alasan')} id={`job-alasan-${i}`} value={job.alasan}
+                          ph="mis. kontrak selesai, pindah domisili"
                           onInput={(v) => editJob(l => l.map((r, j) => j === i ? { ...r, alasan: v } : r))} />
                       </div>
                     </details>
@@ -2892,8 +2935,10 @@ function PairSelect({ label, id, value, pairs, span, spanMd, onChange, touched, 
  * decoration: a screen reader that is told this is a plain text box will not
  * announce that a list of 100 options is available underneath it.
  */
-function ComboSelect({ label, id, value, pairs, placeholder, onInput, onPick, span, spanMd }: {
+function ComboSelect({ label, id, value, pairs, placeholder, hint, onInput, onPick, span, spanMd }: {
   label: string; id: string; value: string; pairs: Opsi[]; placeholder?: string;
+  /** Penjelasan singkat di bawah kotak — dipakai saat dua kolom mirip (職種 vs 業種). */
+  hint?: string;
   onInput: (text: string) => void; onPick: (value: string) => void;
   span?: number; spanMd?: number;
 }) {
@@ -3079,6 +3124,7 @@ function ComboSelect({ label, id, value, pairs, placeholder, onInput, onPick, sp
           </ul>
         )}
       </div>
+      {hint && <p class="text-[11px] md:text-[10px] leading-tight text-slate-500 mt-0.5">{hint}</p>}
     </div>
   );
 }
@@ -3407,9 +3453,38 @@ function StatusNumber({ label, statusLabel, status, value, statusKey, valueKey, 
 }
 
 /** FIXED: TextAreaPair now reads from cv state + writes via onChange */
-function TextAreaPair({ label, groupLabel, helper, idId, idJp, valueId, valueJp, onChange }: {
+/** Potong teks panjang untuk label <option> — daftar tetap terbaca. */
+function ringkasTeks(teks: string, maks = 82): string {
+  const t = String(teks ?? '').trim();
+  return t.length > maks ? `${t.slice(0, maks - 1).trimEnd()}…` : t;
+}
+
+/**
+ * Tambahkan satu butir ke isi kotak, tanpa menduplikasi.
+ *
+ * Dipakai daftar 特技: kandidat memilih beberapa keahlian, dan memilih yang
+ * sama dua kali tidak boleh menghasilkan "MENGELAS, MENGELAS". Pemisahnya
+ * berbeda per sisi (koma untuk Indonesia, 、 untuk Jepang) karena teks Jepang
+ * yang tercetak di form tidak boleh membawa koma Latin.
+ */
+function tambahKe(lama: string, baru: string, pisah: string): string {
+  const isi = String(lama ?? '').trim();
+  if (!isi) return baru;
+  if (isi.toLowerCase().includes(baru.toLowerCase())) return lama;
+  return isi.replace(/[,\u3001\s]+$/, '') + pisah + baru;
+}
+
+function TextAreaPair({ label, groupLabel, helper, idId, idJp, valueId, valueJp, onChange, saran, saranTambah }: {
   label?: string; groupLabel?: string; helper?: string; idId: string; idJp: string; valueId: string; valueJp: string;
   onChange: (field: string, value: string) => void;
+  /**
+   * Daftar pilihan yang MENGISI kotak, bukan mengikat nilainya (2026-12-05).
+   * Kandidat boleh memilih contoh lalu menyunting, atau tidak menyentuh daftar
+   * sama sekali dan menulis sendiri — dua jalan, satu hasil: teks bebas.
+   */
+  saran?: SaranJawaban[];
+  /** `true` = pilihan DITAMBAHKAN (daftar 特技); `false` = mengganti isi (esai). */
+  saranTambah?: boolean;
 }) {
   /* groupLabel names BOTH textareas: a for= can only ever name one of them, which
      is why the medical blocks use this instead of a bare <label>.
@@ -3426,6 +3501,35 @@ function TextAreaPair({ label, groupLabel, helper, idId, idJp, valueId, valueJp,
           supaya benar di kedua tema tanpa perlu shim, dan tanpa italic supaya
           teks Jepangnya tetap tegak dan terbaca. */}
       {helper && <p class="text-[11px] text-fg-subtle leading-tight mb-1">{helper}</p>}
+      {saran && saran.length > 0 && (
+        /* value="" SELALU: ini menu aksi, bukan kolom yang menyimpan pilihan.
+           Kalau select-nya "memegang" nilai, kotak akan terlihat terikat pada
+           satu contoh padahal isinya sudah disunting kandidat. Direset setiap
+           kali dipakai supaya contoh yang sama bisa dipilih lagi (mis. dua
+           keahlian dari daftar yang sama) — `change` tidak berbunyi kalau
+           nilainya tidak berubah. */
+        <select value="" id={`ai_saran_${idId}`} data-testid={`saran-${idId}`}
+          aria-label={`${saranTambah ? 'Tambah keahlian dari daftar' : 'Contoh jawaban'} — ${label || groupLabel || idId}`}
+          onChange={(e) => {
+            const el = e.target as HTMLSelectElement;
+            const i = Number(el.value);
+            el.value = '';
+            const dipilih = saran?.[i];
+            if (!dipilih) return;
+            const [idBaru, jpBaru] = dipilih;
+            if (!saranTambah) { onChange(idId, idBaru); onChange(idJp, jpBaru); return; }
+            onChange(idId, tambahKe(valueId, idBaru, ', '));
+            onChange(idJp, tambahKe(valueJp, jpBaru, '、'));
+          }}
+          class="input-micro w-full mb-1 bg-slate-900 border border-slate-600 rounded p-1 text-[11px] text-sky-300">
+          <option value="">
+            {saranTambah ? '+ Tambah dari daftar keahlian…' : 'Pilih contoh jawaban — isi kotak diganti, lalu sunting…'}
+          </option>
+          {saran.map(([id, jp], i) => (
+            <option value={i}>{saranTambah ? `${jp} — ${ringkasTeks(id)}` : ringkasTeks(id)}</option>
+          ))}
+        </select>
+      )}
       <div class="grid grid-cols-2 gap-2">
         <textarea id={`ai_${idId}`} value={valueId} rows={2}
           onInput={(e) => onChange(idId, (e.target as HTMLTextAreaElement).value)}

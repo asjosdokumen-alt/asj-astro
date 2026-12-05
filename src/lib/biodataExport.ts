@@ -1,5 +1,6 @@
 import { AI_CV_PATHS } from './aiCvDraft';
 import { getPath, isGood } from './helpers_cv';
+import { usiaCetak } from './usia';
 
 /**
  * biodataExport.ts — the "DOWNLOAD FULL BIODATA" artefact, built in one place.
@@ -570,7 +571,9 @@ export function buildBiodataText(c: BiodataSource): string {
   const pick = (own: unknown, bioKey: string, masterKey?: string) =>
     has(own) ? own : has(bio[bioKey]) ? bio[bioKey] : fromMaster(master, masterKey ?? bioKey);
 
-  const usia = pick(c.usia, 'usia', 'umur');
+  /* Usia dihitung dari tanggal lahir, sama seperti CV cetak (2026-12-05).
+     Kolom `usia` disimpan sekali dan tidak bertambah saat tahun berganti. */
+  const usia = usiaCetak(pick(c.tgllahir, 'tgllahir', 'tgl_lahir'), pick(c.usia, 'usia', 'umur'));
   const fisik = has(c.fisik) ? c.fisik : masterFisik(master);
   const pendidikan = has(c.pendidikan) ? c.pendidikan : masterPendidikan(master);
 

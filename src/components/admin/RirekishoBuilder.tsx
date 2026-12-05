@@ -6,6 +6,7 @@ import { t } from "../../store/i18n";
 import apiClient from "../../lib/apiClient";
 import { getPath, isGood, makeV, fmtMonthYearJp, mergeArrRiwayat, esc, normalizeRiwayatFor, getTingkatVal, sortRiwayatKronologis, riwayatKeyOf, kanjiHubungan, rapikanKanjiHubungan, gajiDwibahasa } from "../../lib/helpers_cv";
 import { golonganDarahDisplay, statusNikahDisplay } from "../../lib/opsi-form";
+import { usiaCetak } from "../../lib/usia";
 import { useOverlay } from "../ui/useOverlay";
 
 interface Props {
@@ -264,7 +265,13 @@ export function buildKertasA4(p: Record<string, any>) {
   // Row 1: Photo + Nomor + Gender
   h+=btn+tr([rs11(foto),amber(raw("実習生 NOMOR<br>番号")),center(nr),amber(raw("性別&nbsp;&nbsp;&nbsp;JENIS KELAMIN")),center(gStr)]);
   // Row 2: Nama + Usia
-  h+=tr([amber(raw("名前&nbsp;&nbsp;&nbsp;NAMA"),2),amber(raw("年齢&nbsp;&nbsp;&nbsp;USIA")),center(String(v("USIA","UMUR","identitas.umur").replace(/\D/g,""))+" 歳")]);
+  /* USIA DARI TANGGAL LAHIR (2026-12-05). Kolom `umur` disimpan sekali dan
+     tidak bertambah sendiri, jadi CV yang dicetak setahun kemudian menulis
+     umur lama — laporan pemilik: kandidat 21 tahun tercetak 20. Tanggal lahir
+     tidak pernah berubah; ia yang dihitung, dan `umur` hanya jaring kalau
+     tanggalnya kosong. */
+  const usiaKini = usiaCetak(v("TGLLAHIR","TANGGALLAHIR","identitas.tgl_lahir"), v("USIA","UMUR","identitas.umur"));
+  h+=tr([amber(raw("名前&nbsp;&nbsp;&nbsp;NAMA"),2),amber(raw("年齢&nbsp;&nbsp;&nbsp;USIA")),center(usiaKini+" 歳")]);
   // Row 3: Nama Lengkap + Tinggi
   h+=tr([td(escHtml`<i>${v("NAMALENGKAP","NAMA","identitas.nama_lengkap")}</i>`,"val-center uppercase",2),amber(raw("身長&nbsp;&nbsp;&nbsp;TINGGI BADAN")),center(String(v("TB","TINGGI","fisik.tb").replace(/\D/g,""))+" CM")]);
   // Row 4: Furigana + Berat

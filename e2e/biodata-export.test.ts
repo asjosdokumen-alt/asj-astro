@@ -28,6 +28,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { buildBiodataText } from '../src/lib/biodataExport';
+import { usiaCetak } from '../src/lib/usia';
 
 const CAND = {
   nama: 'ARIA UJI',
@@ -56,6 +57,12 @@ const CAND = {
   bio: { ayah: 'BUDI', pt: 'PT. SAKURA', email: 'aria@example.com', pasport: 'X123' },
 };
 
+/* Usia yang DICETAK dihitung dari tanggal lahir (2026-12-05), bukan disalin
+   dari kolom `usia`. `usia: '24'` di atas sengaja dibiarkan basi — itu keadaan
+   data nyata yang membuat CV menulis 20 untuk orang yang sudah 21. Angka
+   harapan dihitung, bukan ditulis, supaya tes tidak basi setiap tahun. */
+const USIA_CAND = usiaCetak(CAND.tgllahir, CAND.usia);
+
 describe('biodataExport — berkas biodata rapi & lengkap', () => {
   const text = buildBiodataText(CAND);
 
@@ -64,7 +71,7 @@ describe('biodataExport — berkas biodata rapi & lengkap', () => {
     expect(text).toMatch(/Nama\s*: ARIA UJI/);
     expect(text).toMatch(/ID Kandidat\s*: ASJ00123/);
     expect(text).toMatch(/WhatsApp\s*: 6285700000001/);
-    expect(text).toMatch(/Usia\s*: 24 Tahun/);
+    expect(text).toMatch(new RegExp(`Usia\\s*: ${USIA_CAND} Tahun`));
     expect(text).toMatch(/Tinggi \/ Berat\s*: 170 \/ 60/);
     expect(text).toMatch(/Pendidikan\s*: SMA/);
   });
@@ -345,10 +352,11 @@ describe('biodataExport — ringkasan mengisi diri dari master', () => {
   };
 
   const t = buildBiodataText({ ...KOSONG, master: MASTER_GAP });
+  const usiaMaster = usiaCetak(MASTER_GAP.identitas.tgl_lahir, MASTER_GAP.identitas.umur);
 
   it('Gender / Usia / Tinggi-Berat terisi, bukan "-"', () => {
     expect(t).toMatch(/Gender\s*: PEREMPUAN/);
-    expect(t).toMatch(/Usia\s*: 18 Tahun/);
+    expect(t).toMatch(new RegExp(`Usia\\s*: ${usiaMaster} Tahun`));
     expect(t).toMatch(/Tinggi \/ Berat\s*: 150 \/ 65/);
   });
 
@@ -381,12 +389,14 @@ describe('biodataExport — ringkasan mengisi diri dari master', () => {
       master: MASTER_GAP,
     });
     expect(teks).toMatch(/Gender\s*: LAKI-LAKI/);
-    expect(teks).toMatch(/Usia\s*: 24 Tahun/);
+    expect(teks).toMatch(new RegExp(`Usia\\s*: ${USIA_CAND} Tahun`));
     expect(teks).toMatch(/Tinggi \/ Berat\s*: 170 \/ 60/);
     expect(teks).toMatch(/Pendidikan\s*: SMA/);
     expect(teks).toMatch(/JFT \/ JLPT\s*: A2\b/);
     expect(teks).toMatch(/SSW \/ Bidang\s*: KAIGO/);
-    expect(teks).not.toMatch(/Usia\s*: 18 Tahun/);
+    // Usia master (kelahiran 2007) tidak boleh muncul — itu tanda fallback
+    // terbalik, bukan sekadar angka yang kebetulan sama.
+    expect(teks).not.toMatch(new RegExp(`Usia\\s*: ${usiaMaster} Tahun`));
   });
 
   it('tanpa master, ringkasan tetap "-" — tidak mengarang nilai', () => {

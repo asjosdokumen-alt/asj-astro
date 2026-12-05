@@ -1344,11 +1344,78 @@ describe('AiCvForm — edit manual & seksi dinamis', () => {
     const tgl = document.getElementById('ai_tgllahir') as HTMLInputElement;
     const umur = document.getElementById('ai_umur') as HTMLInputElement;
     expect(umur.value).toBe('');
+    expect(umur.readOnly).toBe(false);
 
     fireEvent.input(tgl, { target: { value: '2000-01-15' } });
     // Computed, not hardcoded: the test must not break every January.
     const expected = String(new Date().getFullYear() - 2000 - (new Date() < new Date(new Date().getFullYear(), 0, 15) ? 1 : 0));
     expect(umur.value).toBe(expected);
+    /* Terkunci setelah tanggal lahir sah: umur adalah TURUNAN. Kalau kotaknya
+       tetap bisa diketik, kandidat bisa menulis 20 untuk orang yang sudah 21 —
+       persis keluhan pemilik 2026-12-05. */
+    expect(umur.readOnly).toBe(true);
+  });
+
+  it('usia dihitung dari tanggal lahir, bukan dari kolom umur yang tersimpan', () => {
+    // `umurDariTglLahir` diuji terpisah (lib/usia.test.ts); di sini yang
+    // dikunci adalah KOTAKNYA memakai hasil hitung, bukan angka state.
+    render(<AiCvForm />);
+    const tgl = document.getElementById('ai_tgllahir') as HTMLInputElement;
+    const umur = document.getElementById('ai_umur') as HTMLInputElement;
+    fireEvent.input(tgl, { target: { value: '2005-05-24' } });
+    const kini = new Date();
+    let harap = kini.getFullYear() - 2005;
+    if (kini.getMonth() < 4 || (kini.getMonth() === 4 && kini.getDate() < 24)) harap -= 1;
+    expect(umur.value).toBe(String(harap));
+  });
+
+  it('kolom esai: pilih contoh mengisi kedua kotak, lalu tetap bisa disunting sendiri', () => {
+    render(<AiCvForm />);
+    const pilih = document.getElementById('ai_saran_lebih_id') as HTMLSelectElement;
+    if (!pilih) throw new Error('dropdown contoh jawaban tidak dirender');
+    expect(pilih.options.length).toBeGreaterThan(1);
+    // Opsi pertama adalah placeholder; nilai saran dibaca dari atribut `value`.
+    const contoh = [...pilih.options].find(o => (o.textContent || '').includes('Cepat belajar'));
+    if (!contoh) throw new Error('saran "Cepat belajar" hilang dari daftar');
+    fireEvent.change(pilih, { target: { value: contoh.value } });
+
+    const id = document.getElementById('ai_lebih_id') as HTMLTextAreaElement;
+    const jp = document.getElementById('ai_lebih_jp') as HTMLTextAreaElement;
+    expect(id.value).toContain('Cepat belajar');
+    expect(jp.value).toContain('新しいこと');
+
+    // Daftar TIDAK mengikat nilai: kotaknya tetap teks bebas.
+    fireEvent.input(id, { target: { value: 'Saya disiplin dan cepat belajar.' } });
+    expect(id.value).toBe('Saya disiplin dan cepat belajar.');
+    expect(pilih.value).toBe('');
+  });
+
+  it('keahlian khusus: pilih dari daftar MENAMBAH butir, tidak menduplikasi', () => {
+    render(<AiCvForm />);
+    const pilih = document.getElementById('ai_saran_keahlian_id') as HTMLSelectElement;
+    if (!pilih) throw new Error('dropdown keahlian tidak dirender');
+    const id = document.getElementById('ai_keahlian_id') as HTMLTextAreaElement;
+    const jp = document.getElementById('ai_keahlian_jp') as HTMLTextAreaElement;
+
+    // `options[0]` adalah placeholder, jadi indeks DOM ≠ nilai opsi: nilainya
+    // dibaca dari atribut `value`, bukan dari posisi.
+    const opsiNilai = (cari: string) =>
+      [...pilih.options].find(o => (o.textContent || '').includes(cari))?.value ?? '';
+    const las = opsiNilai('溶接');
+    expect(las).not.toBe('');
+    fireEvent.change(pilih, { target: { value: las } });
+    expect(id.value).toContain('MENGELAS');
+    expect(jp.value).toContain('溶接');
+
+    // Pilih butir kedua: ditambahkan, bukan menimpa.
+    const masak = opsiNilai('インドネシア料理');
+    fireEvent.change(pilih, { target: { value: masak } });
+    expect(id.value).toContain('MEMASAK MASAKAN INDONESIA');
+    expect(id.value).toContain('MENGELAS');
+
+    // Pilih butir yang sama dua kali: tidak boleh dobel.
+    fireEvent.change(pilih, { target: { value: las } });
+    expect(id.value.match(/MENGELAS/g) ?? []).toHaveLength(1);
   });
 
   it('tanggal lahir tidak masuk akal TIDAK menulis umur palsu', () => {
@@ -1417,11 +1484,11 @@ describe('AiCvForm — edit manual & seksi dinamis', () => {
        1. PERIODE lebih dulu di DOM — rirekisho membaca kronologi, jadi itu yang
           pertama dicek siswa. Kalau urutan kolom dikembalikan ke perusahaan-dulu,
           tes ini gagal.
-       2. Kolom jarang (雇用形態/業種/備考) ada di dalam <details> TERTUTUP, jadi
-          satu pekerjaan menampilkan 7 kolom, bukan 10. ID-nya tetap sama supaya
-          payload tidak putus — karena itu yang diperiksa adalah `open`, bukan
-          keberadaan elemen. */
-  it('riwayat kerja: periode di urutan pertama, kolom jarang dilipat', () => {
+       2. Kolom jarang (雇用形態/業種/備考/退職理由) ada di dalam <details> yang
+          TERBUKA (pemilik 2026-12-05: "kadang anak sering lupa pencet detail
+          nya, bisa gak auto kebuka saja"). ID-nya tetap sama supaya payload
+          tidak putus. */
+  it('riwayat kerja: periode di urutan pertama, detail pekerjaan terbuka', () => {
     render(<AiCvForm />);
     // `MonthYearField` memakai id apa adanya (`ai-job-masuk-0` + `-month`),
     // sedangkan `Field` menambahkan prefiks `ai_`. Dua ejaan ini memang beda.
@@ -1434,12 +1501,12 @@ describe('AiCvForm — edit manual & seksi dinamis', () => {
     // 1. periode mendahului perusahaan
     expect(masuk.compareDocumentPosition(perusahaan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // 2. kolom jarang berada di <details> yang TERTUTUP
+    // 2. kolom jarang berada di <details> yang SUDAH TERBUKA
     const jenis = document.getElementById('ai_job-jenis-0');
     if (!jenis) throw new Error('status kerja hilang — payload akan kehilangan 雇用形態');
     const details = jenis.closest('details');
     expect(details).toBeTruthy();
-    expect(details?.hasAttribute('open')).toBe(false);
+    expect(details?.hasAttribute('open')).toBe(true);
 
     // 3. dan tidak ada grid dua-kolom tanpa breakpoint yang memaksa di HP
     const src = readFileSync('src/components/forms/AiCvForm.tsx', 'utf8');
