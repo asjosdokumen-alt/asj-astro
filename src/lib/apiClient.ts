@@ -11,6 +11,7 @@ import { authStore, logout } from '../store/authReactive';
 import { showToast } from '../components/Toast';
 import { getEndpoint } from './apiEndpoint';
 import { navigateTo } from './navigate';
+import { enqueueOffline, registerOutboxSync } from './offlineOutbox';
 import { isNeonDataApiHost } from './supabaseHost';
 
 /**
@@ -27,6 +28,16 @@ const CACHEABLE_READS = new Set([
   'getJadwalList', 'getConfigDropdown', 'getWaTemplates',
   'getAgendaAdmin', 'getApplicantDetail',
 ]);
+
+/**
+ * Aksi tulis yang AMAN ditunda lalu diulang saat jaringan kembali.
+ *
+ * Isinya sengaja satu, dan syarat masuknya bukan "sering dipakai" melainkan
+ * "dikirim dua kali menghasilkan keadaan yang sama". `simpanUpdateMaster`
+ * adalah upsert per nomor WA. Aksi yang menambah baris baru tidak boleh masuk —
+ * lihat catatan di badan `apiClient`.
+ */
+const REPLAYABLE_OFFLINE = new Set(['simpanUpdateMaster']);
 
 // PR3 (playbook Day 1–30): cache keys must carry session identity, not just
 // (action, args) — sessionStorage survives in-tab account switches, so a
@@ -488,6 +499,41 @@ export async function apiClient<T = ApiResponse>(
   if (sessionToken) headers['Authorization'] = 'Bearer ' + sessionToken;
 
   const body = JSON.stringify({ action, payload: args, sessionToken });
+
+  // ─── Offline outbox (Background Sync) ─────────────────────────────────────
+  //
+  // HANYA aksi di bawah, dan HANYA kalau perangkat sudah tahu ia offline
+  // SEBELUM permintaan berangkat. Dua batasan itu disengaja:
+  //
+  //   1. `simpanUpdateMaster` adalah UPSERT per nomor WA (alias
+  //      `handleSubmitMasterForm`). Mengirimnya dua kali menghasilkan baris yang
+  //      sama persis, jadi menunda lalu mengulang tidak mengubah arti apa pun.
+  //      Aksi yang membuat baris baru (`submitDataAsj`, `submitDaftarSiswa`)
+  //      TIDAK boleh masuk daftar ini: antrean yang terkirim dua kali akan
+  //      membuat lamaran ganda, dan itu kerugian yang lebih besar daripada satu
+  //      isian yang hilang.
+  //   2. `navigator.onLine === false` diperiksa SEBELUM fetch, bukan sesudah
+  //      gagal. Artinya permintaan tidak pernah meninggalkan perangkat, sehingga
+  //      tidak ada kemungkinan server sudah menerimanya lalu kita kirim lagi.
+  //
+  // Jawabannya `success: true, queued: true` — bukan error — karena datanya
+  // memang tersimpan (di perangkat) dan akan dikirim otomatis. Toast-nya
+  // mengatakan itu apa adanya; kalau pengurasan nanti gagal, `sw.js`
+  // mengirim `ASJ_OUTBOX_DRAINED` dan halaman memberi tahu pengguna.
+  if (REPLAYABLE_OFFLINE.has(action) && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const queued = await enqueueOffline({ url: endpoint, headers, body, action });
+    if (queued) {
+      if (!silent) {
+        showToast('Sedang offline — perubahan disimpan di perangkat dan dikirim otomatis saat online.', 'info');
+      }
+      // Tidak di-`await`: pendaftaran Background Sync tidak boleh menahan
+      // jawaban ke pemanggil, dan kegagalannya sudah ditangani di dalam.
+      void registerOutboxSync();
+      return { success: true, queued: true } as unknown as T;
+    }
+    // IndexedDB tidak tersedia ⇒ jatuh ke jalur lama di bawah (fetch akan gagal
+    // dan pemanggil menerima pesan jaringan seperti sebelumnya).
+  }
 
   // A fresh controller per call: a module-level one would be shared across
   // concurrent requests, so one timeout would abort every other in-flight call.

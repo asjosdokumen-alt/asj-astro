@@ -139,9 +139,17 @@ export default function CvMiniModal({ onClose, prefill, closing = false }: Props
       }
       const data = await api.secure('simpanUpdateMaster', [payload]);
       if (data.success) {
-        showToast(t('ui.toast_cvmini_updated'), 'success');
-        // Legacy refreshDataDinamis() — CandidateDash mendengar event ini (A05).
-        window.dispatchEvent(new CustomEvent('candidates-changed'));
+        // `queued` = perangkat sedang offline; `apiClient` menyimpan payload ke
+        // antrean dan sudah memberi tahu pengguna. Dua hal di bawah SENGAJA
+        // dilewati untuk kasus itu: mengumumkan "CV diperbarui" padahal server
+        // belum menerima apa pun adalah kebohongan, dan `candidates-changed`
+        // memicu CandidateDash membaca ulang dari server — hasilnya perubahan
+        // yang baru disimpan tampak BALIK ke nilai lama.
+        if (!data.queued) {
+          showToast(t('ui.toast_cvmini_updated'), 'success');
+          // Legacy refreshDataDinamis() — CandidateDash mendengar event ini (A05).
+          window.dispatchEvent(new CustomEvent('candidates-changed'));
+        }
         onClose();
       } else {
         showToast(data.message || data.error || t('toast.upload_failed'), 'error');

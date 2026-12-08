@@ -607,3 +607,71 @@ describe('ikon notifikasi — badge siluet, bukan favicon berwarna', () => {
     expect(s).not.toMatch(/badge:\s*'\/icons\/favicon/);
   });
 });
+
+// ==========================================
+// TESTS: Background Sync + Periodic Sync (PWABuilder action items, 2026-12-09)
+//
+// KENAPA STRUKTURAL
+//   Keduanya hanya bisa dijalankan browser sungguhan: `sync` menunggu jaringan
+//   kembali, `periodicsync` menunggu jadwal yang browser tentukan sendiri
+//   (butuh PWA terpasang + engagement). Yang bisa dipin adalah INVARIAN yang
+//   membuat keduanya tidak diam-diam mati:
+//
+//     - handler-nya ADA, dan tag-nya SAMA dengan yang didaftarkan halaman;
+//     - pekerjaannya dibungkus `waitUntil` (tanpa itu worker dimatikan sebelum
+//       selesai, dan antrean tidak pernah terkuras);
+//     - pengurasan membedakan "coba lagi" dari "buang" — tanpa itu, satu token
+//       kedaluwarsa menyumbat antrean selamanya.
+// ==========================================
+describe.skipIf(!hasBuild)('built service worker — Background Sync & Periodic Sync', () => {
+  const src = () => readFileSync(SW_PATH, 'utf8');
+
+  it('punya listener sync untuk tag antrean offline', () => {
+    const s = src();
+    expect(s).toContain("addEventListener('sync'");
+    expect(s).toContain("const OUTBOX_TAG = 'asj-outbox'");
+    expect(s).toContain('e.tag !== OUTBOX_TAG');
+  });
+
+  it('pekerjaan sync ditahan waitUntil', () => {
+    const s = src();
+    const at = s.indexOf("addEventListener('sync'");
+    expect(at).toBeGreaterThan(-1);
+    // 200 karakter cukup untuk memuat badan handler yang tiga baris.
+    expect(s.slice(at, at + 200)).toContain('e.waitUntil(');
+  });
+
+  it('antrean dibuang pada 4xx (kecuali 408/429), diulang pada 5xx/jaringan', () => {
+    const s = src();
+    // Aturan ini yang mencegah antrean tersumbat satu permintaan yang tidak akan
+    // pernah berhasil, tanpa membuang permintaan yang hanya kena gangguan.
+    expect(s).toContain('res.status >= 400 && res.status < 500');
+    expect(s).toContain('res.status !== 408 && res.status !== 429');
+    expect(s).toMatch(/const OUTBOX_MAX_ATTEMPTS = \d+;/);
+  });
+
+  it('halaman bisa meminta pengurasan lewat pesan FLUSH_OUTBOX', () => {
+    // Jalur untuk browser tanpa Background Sync (Safari/iOS). Tanpa ini, entri
+    // hasil offline di iPhone mengendap sampai tab ditutup.
+    expect(src()).toContain("e.data?.type === 'FLUSH_OUTBOX'");
+  });
+
+  it('punya listener periodicsync untuk tag shell refresh', () => {
+    const s = src();
+    expect(s).toContain("addEventListener('periodicsync'");
+    expect(s).toContain("const SHELL_REFRESH_TAG = 'asj-shell-refresh'");
+    expect(s).toContain('e.tag !== SHELL_REFRESH_TAG');
+  });
+
+  it('periodic sync hanya menyegarkan rute publik', () => {
+    const s = src();
+    const routes = s.match(/const SHELL_ROUTES = \[([^\]]+)\]/)?.[1] || '';
+    expect(routes).toContain("'/'");
+    expect(routes).toContain("'/loker/'");
+    expect(routes).toContain("'/public/'");
+    // Halaman privat tidak perlu disegarkan: isinya shell statis yang sama, dan
+    // menyegarkannya hanya menambah permintaan tanpa manfaat offline.
+    expect(routes).not.toContain('/admin/');
+    expect(routes).not.toContain('/candidate/');
+  });
+});

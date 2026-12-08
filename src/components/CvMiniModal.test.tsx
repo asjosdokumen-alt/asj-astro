@@ -136,8 +136,23 @@ describe('CvMiniModal (A09)', () => {
     expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'candidates-changed' }));
   });
 
-  it('pilih pendidikan SMA → payload.pendidikan "SMA"', async () => {
-    render(<CvMiniModal onClose={() => {}} prefill={{ pendidikan: '-' }} />);
+  it('hasil queued (offline) → tutup TANPA mengumumkan "diperbarui" dan tanpa memicu muat ulang', async () => {
+    // `apiClient` menjawab `{ success: true, queued: true }` ketika perangkat
+    // sudah tahu ia offline: payload masuk antrean Background Sync dan server
+    // BELUM menerimanya. Dua hal yang harus tidak terjadi:
+    //   1. toast "Profil Berhasil Diperbarui!" — itu kebohongan;
+    //   2. `candidates-changed` — CandidateDash akan membaca ulang dari server
+    //      dan perubahan yang baru disimpan tampak BALIK ke nilai lama.
+    mockSecure.mockResolvedValueOnce({ success: true, queued: true });
+    const onClose = vi.fn();
+    render(<CvMiniModal onClose={onClose} prefill={{ nama: 'KANDIDAT A' }} />);
+    submit();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(vi.mocked(showToast)).not.toHaveBeenCalledWith('Profil Berhasil Diperbarui!', 'success');
+    expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'candidates-changed' }));
+  });
+
+  it('pilih pendidikan SMA → payload.pendidikan "SMA"', async () => {    render(<CvMiniModal onClose={() => {}} prefill={{ pendidikan: '-' }} />);
     fireEvent.change(pendidikanSelect(), { target: { value: 'SMA' } });
     submit();
     await waitFor(() => expect(mockSecure).toHaveBeenCalledTimes(1));

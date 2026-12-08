@@ -837,6 +837,29 @@ const orgJsonLd = jsonLdScript(
         navigator.serviceWorker.register('/sw.js').then((reg) => {
           setInterval(() => { reg.update().catch(() => {}); }, 5 * 60 * 1000);
         }).catch(() => {});
+        // ── Periodic Background Sync ────────────────────────────────────────
+        // Browser memutuskan sendiri kapan benar-benar berjalan; `minInterval`
+        // 12 jam adalah USULAN, bukan jadwal. Yang dikerjakan worker: menyegarkan
+        // `/`, `/loker/`, dan `/public/` yang sudah ada di cache (lihat
+        // `refreshShell` di public/sw.js), sehingga membuka aplikasi setelah lama
+        // tidak dipakai tetap menampilkan halaman versi terakhir — termasuk saat
+        // offline.
+        //
+        // Dua syarat yang membuat ini tidak berisik: PWA harus TERPASANG dan
+        // izin `periodic-background-sync` harus granted. Di browser yang tidak
+        // mengenal keduanya, seluruh blok ini tidak melakukan apa pun.
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (!('periodicSync' in reg)) return;
+          navigator.permissions
+            .query({ name: 'periodic-background-sync' })
+            .then(function (status) {
+              if (status.state !== 'granted') return;
+              reg.periodicSync
+                .register('asj-shell-refresh', { minInterval: 12 * 60 * 60 * 1000 })
+                .catch(function () {});
+            })
+            .catch(function () {});
+        }).catch(function () {});
         navigator.serviceWorker.addEventListener('message', (e) => {
           if (e.data?.type === 'ASJ_FORCE_RELOAD') {
             console.log('[SW] New version — reloading...');
@@ -846,6 +869,44 @@ const orgJsonLd = jsonLdScript(
       }
     }
   </script>
+<script>
+  // ─── Antrean offline: kuras saat jaringan kembali ───────────────────────────
+  //
+  // Entri ditulis `apiClient` hanya ketika perangkat SUDAH tahu ia offline
+  // (lihat REPLAYABLE_OFFLINE di src/lib/apiClient.ts). Pengurasannya milik
+  // service worker: event `sync` kalau browser mendukung Background Sync, atau
+  // pesan `FLUSH_OUTBOX` kalau tidak (Safari/iOS).
+  //
+  // Ditempatkan di layout, bukan di komponen: antrean bisa tertinggal dari sesi
+  // sebelumnya, dan halaman pertama yang dibuka belum tentu halaman yang
+  // menulisnya.
+  import { requestOutboxFlush } from '../lib/offlineOutbox';
+
+  window.addEventListener('online', () => requestOutboxFlush());
+
+  // Kabar dari worker bahwa ada entri yang DIBUANG (token kedaluwarsa, payload
+  // ditolak). Tanpa ini, kandidat sudah melihat "tersimpan" padahal perubahannya
+  // tidak akan pernah sampai.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.type !== 'ASJ_OUTBOX_DRAINED' || !(d.dropped > 0)) return;
+      window.dispatchEvent(
+        new CustomEvent('asj-toast', {
+          detail: {
+            text: 'Sebagian perubahan tidak dapat dikirim otomatis. Silakan buka dan simpan ulang.',
+            type: 'error',
+          },
+        }),
+      );
+    });
+  }
+
+  // Sekali saat aplikasi dibuka: sisa sesi sebelumnya tidak boleh menunggu
+  // sampai ada event `online` berikutnya. Ditunda supaya tidak bersaing dengan
+  // permintaan pertama halaman.
+  setTimeout(() => requestOutboxFlush(), 3000);
+</script>
 <script>
   import { translateDataLang, preloadJpDict, applyDocTitle } from '../store/i18n';
   // Preload JP dictionary on client boot and run initial DOM translation

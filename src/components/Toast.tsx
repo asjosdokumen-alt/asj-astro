@@ -119,6 +119,26 @@ export default function Toast() {
   const $toasts = useStore(toasts);
   const [paused, setPaused] = useState(false);
 
+  // ── Jembatan untuk kode NON-Preact ────────────────────────────────────────
+  //
+  // `showToast()` hanya bisa dipanggil dari modul yang meng-impornya. Skrip
+  // inline di BaseLayout (pendaftaran service worker) dan Service Worker itu
+  // sendiri tidak bisa, padahal keduanya punya hal yang benar-benar perlu
+  // dikabarkan — mis. "perubahan offline tidak dapat dikirim otomatis".
+  //
+  // Efek ini dipasang SEBELUM early-return di bawah, dan itu wajib: komponen
+  // tetap ter-mount saat tidak ada toast, jadi listener-nya hidup terus.
+  // Memindahkannya setelah `return null` akan membuatnya hanya aktif selama
+  // ada toast lain di layar.
+  useEffect(() => {
+    const onToast = (e: Event) => {
+      const d = (e as CustomEvent<{ text?: unknown; type?: ToastMessage['type'] }>).detail;
+      if (d && typeof d.text === 'string' && d.text) showToast(d.text, d.type || 'info');
+    };
+    window.addEventListener('asj-toast', onToast);
+    return () => window.removeEventListener('asj-toast', onToast);
+  }, []);
+
   if ($toasts.length === 0) return null;
 
   const errors = $toasts.filter((t) => t.type === 'error');

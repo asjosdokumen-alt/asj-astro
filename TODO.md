@@ -348,6 +348,17 @@
 
 ## Produk (butuh keputusan, bukan kode)
 
+- [ ] **PWABuilder menyarankan `note_taking` di manifest (2026-12-09) — BELUM,
+      dan sengaja.** `note_taking.new_note_url` mendaftarkan aplikasi ini sebagai
+      aplikasi catatan milik OS: tombol "Catatan baru" (Android long-press,
+      jumplist Windows) akan membuka URL itu. Portal ini tidak punya halaman
+      catatan, jadi mengisinya berarti (a) membohongi OS soal kemampuan aplikasi,
+      dan (b) menunjuk halaman yang tidak membuat catatan apa pun. Empat saran
+      lain dari audit yang sama SUDAH dikerjakan: `display_override: ["tabbed", …]`,
+      Periodic Background Sync, Background Sync (antrean tulis offline), dan
+      offline caching yang memang sudah ada sejak awal. Kalau pemilik ingin fitur
+      catatan sungguhan (mis. catatan pribadi kandidat per lowongan), itu
+      pekerjaan produk tersendiri — bukan satu baris di manifest.
 - [x] ~~Apakah email notification masih dibutuhkan?~~ → **DIPUTUSKAN 2026-11-08:
       TIDAK.** Kata pemilik: *"untuk email skip saja gak perlu lebih cepat wa gak
       guna email. jadi notif wa ga usah biar manual dari kami saja bila emang
