@@ -375,6 +375,31 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
+// ─── Halaman offline terakhir ────────────────────────────────────────────────
+//
+// Ditampilkan hanya ketika rute yang diminta TIDAK ADA di cache dan shell pun
+// tidak ada — praktisnya: tautan ke halaman yang belum pernah dibuka, atau
+// pemasangan baru yang langsung dibuka tanpa jaringan.
+//
+// Versi lama hanya satu paragraf tanpa jalan keluar: pengguna terdampar di
+// halaman yang menyuruhnya "sambungkan internet" tanpa tombol apa pun. Sekarang
+// ada dua aksi — coba lagi, dan buka beranda (yang hampir selalu ada di cache).
+// Warnanya mengikuti `theme_color` manifest (#020617) supaya tidak berkedip
+// terang di aplikasi yang gelap.
+const OFFLINE_PAGE = `<!doctype html>
+<html lang="id"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Offline — ASJ Japan</title>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#020617;color:#e2e8f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px">
+<main style="max-width:22rem;text-align:center">
+<div style="width:56px;height:56px;margin:0 auto 20px;border-radius:50%;border:1.5px solid #334155;display:flex;align-items:center;justify-content:center;color:#7dd3fc;font-size:24px;font-weight:600">!</div>
+<h1 style="font-size:18px;font-weight:600;margin:0 0 8px">Anda sedang offline</h1>
+<p style="font-size:14px;line-height:1.6;color:#94a3b8;margin:0 0 22px">Halaman ini belum pernah dibuka di perangkat ini, jadi belum tersimpan. Sambungkan internet, lalu coba lagi.</p>
+<button onclick="location.reload()" style="display:block;width:100%;padding:12px 16px;border:0;border-radius:12px;background:#0ea5e9;color:#04121f;font:inherit;font-weight:600;cursor:pointer">Coba lagi</button>
+<a href="/" style="display:block;margin-top:10px;padding:12px 16px;border:1px solid #334155;border-radius:12px;color:#e2e8f0;text-decoration:none;font-size:14px">Buka beranda</a>
+</main></body></html>`;
+
 // ─── FETCH: route by request type ────────────────────────────────────────────
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -460,14 +485,10 @@ self.addEventListener('fetch', (e) => {
                 })
               : hit;
           }
-          return new Response(
-            '<!doctype html><meta charset="utf-8"><title>Offline</title>' +
-              '<body style="font-family:system-ui;padding:2rem">' +
-              '<h1>Anda sedang offline</h1>' +
-              '<p>Halaman ini belum pernah dibuka, jadi belum tersimpan di perangkat.</p>' +
-              '</body>',
-            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-          );
+          return new Response(OFFLINE_PAGE, {
+            status: 503,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          });
         }),
     );
     return;

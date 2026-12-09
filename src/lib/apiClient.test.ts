@@ -69,6 +69,11 @@ function asjCacheKeys(): string[] {
 
 beforeEach(() => {
   sessionStorage.clear();
+  // Salinan offline hidup di localStorage dan TIDAK dibersihkan oleh
+  // sessionStorage.clear(); tanpa baris ini satu tes bisa mewarisi payload
+  // `getJobsPublic` milik tes sebelumnya.
+  localStorage.clear();
+  vi.mocked(showToast).mockClear();
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(RESP), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
@@ -916,5 +921,76 @@ describe('isSupabaseConfigured — host Neon bukan server auth (B13)', () => {
   it('FALSE ketika salah satu variabel kosong', async () => {
     expect((await realModule('https://abcdefghijkl.supabase.co', '')).isSupabaseConfigured()).toBe(false);
     expect((await realModule('', 'anon-key')).isSupabaseConfigured()).toBe(false);
+  });
+});
+
+// ==========================================
+// TESTS: salinan baca terakhir untuk offline (2026-12-09)
+//
+// `/loker` adalah satu-satunya rute yang benar-benar MATI saat offline: shell-nya
+// ter-cache, tetapi daftar lowongan datang dari API, jadi tabelnya kosong.
+// Aturan yang dipin di sini:
+//   1. hasil `getJobsPublic` yang sukses disimpan di perangkat (localStorage),
+//      bukan hanya di sessionStorage 30 detik;
+//   2. kegagalan TINGKAT JARINGAN memakai salinan itu;
+//   3. jawaban HTTP (4xx/5xx) TIDAK — server sudah menjawab, menutupinya dengan
+//      data lama akan menyembunyikan penolakan yang sebenarnya;
+//   4. salinan yang terlalu tua tidak dipakai.
+// ==========================================
+describe('apiClient — salinan baca terakhir saat offline', () => {
+  const KEY = 'asj_offline_read_getJobsPublic';
+
+  it('hasil getJobsPublic disimpan di localStorage', async () => {
+    await apiClient('getJobsPublic', [], { requireAuth: false });
+    const raw = localStorage.getItem(KEY);
+    expect(raw).toBeTruthy();
+    expect(JSON.parse(String(raw)).value).toEqual(RESP);
+  });
+
+  it('jaringan mati → salinan perangkat dipakai, bukan dilempar', async () => {
+    await apiClient('getJobsPublic', [], { requireAuth: false });
+    // Buang cache sesi 30 detik supaya panggilan berikutnya benar-benar fetch.
+    sessionStorage.clear();
+    vi.mocked(showToast).mockClear();
+
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }));
+
+    const out = await apiClient('getJobsPublic', [], { requireAuth: false });
+    expect(out).toEqual(RESP);
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('offline'), 'info');
+  });
+
+  it('jawaban HTTP 500 tetap dilempar — salinan tidak menutupi penolakan server', async () => {
+    await apiClient('getJobsPublic', [], { requireAuth: false });
+    sessionStorage.clear();
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ success: false, error: 'server mati' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
+    )));
+
+    await expect(apiClient('getJobsPublic', [], { requireAuth: false })).rejects.toThrow('server mati');
+  });
+
+  it('salinan yang lebih tua dari 30 hari tidak dipakai', async () => {
+    await apiClient('getJobsPublic', [], { requireAuth: false });
+    sessionStorage.clear();
+    localStorage.setItem(KEY, JSON.stringify({
+      at: Date.now() - 31 * 24 * 60 * 60 * 1000,
+      value: RESP,
+    }));
+
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }));
+
+    await expect(apiClient('getJobsPublic', [], { requireAuth: false })).rejects.toThrow();
+  });
+
+  it('aksi yang tidak ada di daftar tidak disimpan', async () => {
+    await apiClient('getAppData', ['kandidat'], { requireAuth: false });
+    expect(localStorage.getItem('asj_offline_read_getAppData')).toBeNull();
   });
 });

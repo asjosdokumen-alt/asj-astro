@@ -39,6 +39,22 @@ const CACHEABLE_READS = new Set([
  */
 const REPLAYABLE_OFFLINE = new Set(['simpanUpdateMaster']);
 
+/**
+ * Aksi baca yang hasilnya disimpan di PERANGKAT supaya masih terbaca offline.
+ *
+ * Kenapa hanya `getJobsPublic`: rute lain punya shell yang sudah di-cache
+ * service worker, tetapi daftar lowongan datang dari API — offline, tabelnya
+ * kosong dan `/loker` jadi satu-satunya halaman yang benar-benar mati. Yang
+ * disimpan hanya data PUBLIK (bukan PII kandidat), jadi tidak perlu dikunci per
+ * sesi seperti cache baca biasa.
+ */
+const OFFLINE_READABLE = new Set(['getJobsPublic']);
+const OFFLINE_READ_PREFIX = 'asj_offline_read_';
+/** localStorage ±5 MB per origin; satu payload di atas ini tidak layak disimpan. */
+const OFFLINE_READ_MAX_CHARS = 800_000;
+/** Lowongan sebulan lalu bukan "data terakhir" — itu data yang salah. */
+const OFFLINE_READ_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 // PR3 (playbook Day 1–30): cache keys must carry session identity, not just
 // (action, args) — sessionStorage survives in-tab account switches, so a
 // cached kandidat/admin read used to be served to the next user of the same
@@ -91,6 +107,38 @@ function invalidateCache(action?: string): void {
       if (key && key.startsWith(prefix)) sessionStorage.removeItem(key);
     }
   } catch {}
+}
+
+/**
+ * Simpan hasil baca terakhir ke localStorage (bertahan setelah tab ditutup).
+ *
+ * Diam saja kalau kuota penuh, mode privat, atau payload terlalu besar: ini
+ * kemudahan offline, bukan syarat agar aplikasi bekerja.
+ */
+function saveOfflineRead(action: string, value: unknown): void {
+  if (!OFFLINE_READABLE.has(action)) return;
+  try {
+    const raw = JSON.stringify({ at: Date.now(), value });
+    if (raw.length > OFFLINE_READ_MAX_CHARS) return;
+    localStorage.setItem(OFFLINE_READ_PREFIX + action, raw);
+  } catch {
+    /* kuota penuh / localStorage diblokir */
+  }
+}
+
+/** Hasil baca terakhir, atau `null` kalau tidak ada / kedaluwarsa / rusak. */
+function readOfflineRead(action: string): unknown | null {
+  if (!OFFLINE_READABLE.has(action)) return null;
+  try {
+    const raw = localStorage.getItem(OFFLINE_READ_PREFIX + action);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: unknown; value?: unknown };
+    if (typeof parsed?.at !== 'number') return null;
+    if (Date.now() - parsed.at > OFFLINE_READ_MAX_AGE_MS) return null;
+    return parsed.value ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // PR3: drop the whole read cache when the session identity flips (logout OR
@@ -643,6 +691,8 @@ export async function apiClient<T = ApiResponse>(
       if (genAtStart === writeGeneration) {
         setCache(action, args, data);
       }
+      // Salinan yang bertahan lebih lama dari tab ini — lihat OFFLINE_READABLE.
+      saveOfflineRead(action, data);
     }
     return data as T;
   } catch (err: unknown) {
@@ -660,6 +710,20 @@ export async function apiClient<T = ApiResponse>(
     }
     const message = err instanceof Error ? err.message : String(err);
     if (message === 'No valid session' || message === 'Session expired') throw err;
+
+    // ─── Offline: pakai salinan terakhir dari perangkat ─────────────────────
+    //
+    // Hanya kegagalan TINGKAT JARINGAN (`status` kosong). Jawaban HTTP 4xx/5xx
+    // tetap dilempar: server sudah menjawab, dan menggantinya dengan data lama
+    // akan menyembunyikan penolakan yang sebenarnya.
+    if (OFFLINE_READABLE.has(action) && !(err as ApiError).status) {
+      const cached = readOfflineRead(action);
+      if (cached) {
+        if (!silent) showToast('Sedang offline — menampilkan daftar lowongan terakhir.', 'info');
+        return cached as T;
+      }
+    }
+
     // `silent` callers own their error UI; the throw below still carries the
     // server's message (see the !res.ok branch above), so nothing is lost.
     if (!silent) showToast(toastTextFor(err, message), 'error');
