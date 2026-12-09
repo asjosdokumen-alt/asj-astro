@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.amanahsakura.portal",
+      "sha256_cert_fingerprints": [
+        "88:FD:43:A8:A9:D6:AC:2A:9B:02:85:FC:94:13:B4:E8:B7:74:2F:A7:C3:22:3A:04:5B:A6:D1:EF:BB:32:20:54"
+      ]
+    }
+  }
+]
