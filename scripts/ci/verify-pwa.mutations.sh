@@ -43,6 +43,9 @@
 #         W1g  dist/version.json never published (badge shows "—" for ever)
 #         W1h  version.json disagreeing with the worker (every tab reads stale)
 #         W1i  the worker caching /version.json (always answers "up to date")
+#         W1j  a lazy-only chunk sneaking back into PRECACHE
+#         W1k  a manifest screenshot missing on disk (dialog shows no image)
+#         W1l  a screenshot whose `sizes` disagrees with the file (same, silent)
 #   W2  controls that MUST stay green — a gate that always fails is worthless:
 #         W2a  the unmodified build passes (baseline control)
 #         W2b  a remote canonical link is NOT mistaken for an icon
@@ -187,6 +190,18 @@ restore_all
 # ── W1f · a manifest icon that does not exist ──────────────────────────────
 mutate_or_die missing-icon
 check "W1f a manifest icon missing on disk is caught" kill
+restore_all
+
+# ── W1k · a declared screenshot that is not on disk ────────────────────────
+mutate_or_die missing-screenshot
+check 'W1k a manifest screenshot missing on disk is caught' kill
+restore_all
+
+# ── W1l · a screenshot size that disagrees with the file ───────────────────
+# The file exists, so an existence-only check stays green. What is proven here
+# is that the gate reads the image header instead of trusting the manifest.
+mutate_or_die wrong-screenshot-size
+check 'W1l a screenshot `sizes` disagreeing with the file is caught' kill
 restore_all
 
 # ── W1g · version.json never published ─────────────────────────────────────

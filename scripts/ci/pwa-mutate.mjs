@@ -87,6 +87,26 @@ const cases = {
       return `${JSON.stringify(m, null, 2)}\n`;
     }),
 
+  // A declared screenshot that is not on disk. Chrome menampilkan dialog
+  // pemasangan TANPA gambar dan tanpa satu pun pesan — kegagalan yang tidak
+  // bisa dibedakan dari "aplikasi ini memang tidak punya tangkapan layar".
+  'missing-screenshot': () =>
+    mutate(MF, (s) => {
+      const m = JSON.parse(s);
+      m.screenshots[0].src = '/screenshots/definitely-not-there.jpg';
+      return `${JSON.stringify(m, null, 2)}\n`;
+    }),
+
+  // Berkasnya ada, tetapi `sizes` tidak sama dengan ukuran sebenarnya. Chrome
+  // membuangnya sama senyapnya, jadi yang diuji di sini adalah pembacaan
+  // header — bukan sekadar keberadaan berkas.
+  'wrong-screenshot-size': () =>
+    mutate(MF, (s) => {
+      const m = JSON.parse(s);
+      m.screenshots[0].sizes = '1280x721';
+      return `${JSON.stringify(m, null, 2)}\n`;
+    }),
+
   // ── the lazy-chunk list ───────────────────────────────────────────────────
   //
   // A chunk that is only ever imported on demand sneaks back into the precache.

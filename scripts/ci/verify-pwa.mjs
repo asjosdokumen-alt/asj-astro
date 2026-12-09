@@ -27,6 +27,41 @@ function check(cond, msg) {
   else failures.push(`  FAIL ${msg}`);
 }
 
+/**
+ * Ukuran piksel sebuah PNG/JPEG, dibaca dari header berkasnya sendiri.
+ *
+ * Manifest hanya MENGAKUI ukuran (`sizes: "1280x720"`). Chrome membandingkan
+ * akuit itu dengan berkasnya dan MEMBUANG yang tidak cocok — tanpa pesan, tanpa
+ * gambar di dialog pemasangan. Tidak ada bagian lain di repo ini yang bisa
+ * membedakan "1280x720" dari berkas yang sebenarnya 1080x608.
+ */
+function imageSize(buf) {
+  // PNG: signature 8 byte, lalu IHDR — lebar di offset 16, tinggi di 20.
+  if (buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  // JPEG: telusuri segmen sampai Start-Of-Frame (SOF0..SOF15, kecuali DHT/JPG/DAC).
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      const marker = buf[i + 1];
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        i += 2;
+        continue;
+      }
+      const len = buf.readUInt16BE(i + 2);
+      const isSof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+      if (isSof) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+
 // ─── 1. Service worker ───────────────────────────────────────────────────────
 const SW_DIST = 'dist/sw.js';
 if (!existsSync(SW_DIST)) {
@@ -187,6 +222,40 @@ if (!existsSync(MANIFEST)) {
     );
     check(!!mf.start_url, 'manifest declares start_url');
     check(!!mf.display, 'manifest declares display');
+
+    // ── Screenshots: gambar di dialog pemasangan ────────────────────────────
+    //
+    // Dua kegagalan yang SENYAP: `src` yang 404, dan `sizes` yang tidak sama
+    // dengan berkasnya. Keduanya berakhir sama — tidak ada gambar, tidak ada
+    // error — sehingga terlihat persis seperti "aplikasi ini memang tidak punya
+    // tangkapan layar". Itu kelas cacat yang gerbang ini memang ada untuknya.
+    const shots = Array.isArray(mf.screenshots) ? mf.screenshots : [];
+    check(shots.length > 0, 'manifest declares screenshots');
+    check(
+      shots.some((s) => s.form_factor === 'wide'),
+      'manifest ships a wide screenshot',
+    );
+    check(
+      shots.some((s) => s.form_factor === 'narrow'),
+      'manifest ships a narrow screenshot',
+    );
+    for (const shot of shots) {
+      if (/^https?:\/\//i.test(shot.src)) {
+        check(false, `screenshot ${shot.src} is local`);
+        continue;
+      }
+      const file = join('public', shot.src);
+      if (!existsSync(file)) {
+        check(false, `screenshot ${shot.src} exists on disk`);
+        continue;
+      }
+      const dim = imageSize(readFileSync(file));
+      check(
+        !!dim && `${dim.width}x${dim.height}` === shot.sizes,
+        `screenshot ${shot.src} is really ${shot.sizes}` +
+          (dim ? ` (measured ${dim.width}x${dim.height})` : ' (unreadable image)'),
+      );
+    }
   }
 }
 

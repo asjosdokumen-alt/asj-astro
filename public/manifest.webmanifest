@@ -7,6 +7,8 @@
   "id": "/",
   "display": "standalone",
   "display_override": ["tabbed", "standalone", "minimal-ui"],
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "handle_links": "preferred",
   "background_color": "#020617",
   "theme_color": "#020617",
   "orientation": "portrait-primary",
@@ -39,6 +41,29 @@
       "purpose": "any"
     }
   ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home-wide.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Beranda: karier ke Jepang dimulai dari sini"
+    },
+    {
+      "src": "/screenshots/loker-wide.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Daftar lowongan aktif dari mitra di Jepang"
+    },
+    {
+      "src": "/screenshots/home-narrow.jpg",
+      "sizes": "540x720",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Beranda di ponsel"
+    }
+  ],
   "shortcuts": [
     {
       "name": "Lowongan Kerja",
@@ -50,6 +75,12 @@
       "name": "Dashboard Kandidat",
       "short_name": "Dashboard",
       "url": "/candidate/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI CV",
+      "short_name": "AI CV",
+      "url": "/ai-cv/",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
