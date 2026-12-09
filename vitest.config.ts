@@ -280,6 +280,10 @@ export default defineConfig({
             // SSW): murni data + konverter kana, tanpa DOM. Tanpa baris ini ia
             // jalan di jsdom dan dihitung DUA KALI.
             'e2e/kotoba-bank.test.ts',
+            // Ditambahkan 2026-12-09. Membaca `netlify.toml` + dua berkas
+            // sumber sebagai TEKS (node:fs), tanpa DOM — jadi memang milik
+            // project 'backend'. Tanpa baris ini ia jalan DUA KALI (R13f-bis).
+            'e2e/csp-frame-sources.test.ts',
           ],
         },
       },
